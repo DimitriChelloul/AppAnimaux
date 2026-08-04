@@ -55,6 +55,21 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and publish image
+        id: docker_publish
+        continue-on-error: true
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+          build-args: |
+            SERVICE_PROJECT=${{ inputs.project }}
+            SERVICE_ASSEMBLY=${{ inputs.assembly }}
+          tags: |
+            ghcr.io/dimitrichelloul/appanimaux-${{ inputs.service }}:${{ github.sha }}
+            ghcr.io/dimitrichelloul/appanimaux-${{ inputs.service }}:latest
+      - name: Retry build and publish image
+        if: steps.docker_publish.outcome == 'failure'
         uses: docker/build-push-action@v6
         with:
           context: .
