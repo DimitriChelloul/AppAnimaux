@@ -64,5 +64,5 @@ jobs:
             SERVICE_PROJECT=${{ inputs.project }}
             SERVICE_ASSEMBLY=${{ inputs.assembly }}
           tags: |
-            ghcr.io/${{ github.repository_owner }}/appanimaux-${{ inputs.service }}:${{ github.sha }}
-            ghcr.io/${{ github.repository_owner }}/appanimaux-${{ inputs.service }}:latest
+            ghcr.io/dimitrichelloul/appanimaux-${{ inputs.service }}:${{ github.sha }}
+            ghcr.io/dimitrichelloul/appanimaux-${{ inputs.service }}:latest
