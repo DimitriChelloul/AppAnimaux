@@ -4,6 +4,7 @@ namespace Shared.Contracts.Events.Subscriptions;
 
 public record SubscriptionActivatedEvent : IntegrationEvent
 {
+    public Guid PaymentId { get; init; }
     public Guid SubscriptionId { get; init; }
     public Guid UserId { get; init; }
 

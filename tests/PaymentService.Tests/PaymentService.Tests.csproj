@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -16,6 +16,11 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PaymentService\PaymentService.BLL\PaymentService.BLL.csproj" />
+    <ProjectReference Include="..\..\src\PaymentService\PaymentService.DAL\PaymentService.DAL.csproj" />
   </ItemGroup>
 
 </Project>

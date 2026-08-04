@@ -14,6 +14,8 @@ public sealed class SubscriptionWebhookService : ISubscriptionWebhookService
     private readonly IApplePurchaseService _apple;
     private readonly IGooglePurchaseService _google;
     private readonly IProfessionalSubscriptionService _professionals;
+    private readonly IProfessionalSubscriptionRepository _professionalSubscriptions;
+    private readonly IProfessionalSubscriptionWorkflowRepository _workflows;
     private readonly ISubscriptionInvoiceRepository _invoices;
 
     public SubscriptionWebhookService(
@@ -22,6 +24,8 @@ public sealed class SubscriptionWebhookService : ISubscriptionWebhookService
         IApplePurchaseService apple,
         IGooglePurchaseService google,
         IProfessionalSubscriptionService professionals,
+        IProfessionalSubscriptionRepository professionalSubscriptions,
+        IProfessionalSubscriptionWorkflowRepository workflows,
         ISubscriptionInvoiceRepository invoices)
     {
         _webhooks = webhooks;
@@ -29,20 +33,23 @@ public sealed class SubscriptionWebhookService : ISubscriptionWebhookService
         _apple = apple;
         _google = google;
         _professionals = professionals;
+        _professionalSubscriptions = professionalSubscriptions;
+        _workflows = workflows;
         _invoices = invoices;
     }
 
     public async Task<WebhookProcessResultDto> ProcessStripeAsync(string payload, string? signatureHeader, CancellationToken ct)
     {
         if (!_stripe.IsValidWebhookSignature(payload, signatureHeader))
-        {
             return new WebhookProcessResultDto(false, "Invalid Stripe signature.");
-        }
 
         using var doc = JsonDocument.Parse(payload);
         var root = doc.RootElement;
         var type = root.TryGetProperty("type", out var typeEl) ? typeEl.GetString() ?? "unknown" : "unknown";
         var eventId = root.TryGetProperty("id", out var idEl) ? idEl.GetString() : null;
+        if (string.IsNullOrWhiteSpace(eventId))
+            throw new InvalidOperationException("Stripe event id is required for idempotency.");
+
         var webhookId = await _webhooks.InsertAsync(new WebhookEvent
         {
             Id = Guid.NewGuid(),
@@ -55,34 +62,79 @@ public sealed class SubscriptionWebhookService : ISubscriptionWebhookService
         if (type is "checkout.session.completed" or "customer.subscription.created" or "customer.subscription.updated")
         {
             var obj = root.GetProperty("data").GetProperty("object");
-            var professionalId = TryGetGuid(obj, "client_reference_id") ?? TryGetMetadataGuid(obj, "professionalId") ?? Guid.Empty;
-            var planCode = TryGetMetadataPlan(obj, "planCode") ?? PlanCode.ProBasic;
-            var stripeCustomerId = TryGetString(obj, "customer") ?? $"cus_unknown_{professionalId:N}";
-            var stripeSubscriptionId = TryGetString(obj, "subscription") ?? TryGetString(obj, "id") ?? $"sub_unknown_{professionalId:N}";
-            await _professionals.UpsertFromStripeAsync(professionalId, planCode, stripeCustomerId, stripeSubscriptionId, SubscriptionStatus.Active, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMonths(1), ct);
+            if (type == "checkout.session.completed" &&
+                TryGetString(obj, "payment_status") is not ("paid" or "no_payment_required"))
+            {
+                await _webhooks.MarkProcessedAsync(webhookId, ct);
+                return new WebhookProcessResultDto(true, "Checkout completed but payment is not confirmed.");
+            }
+
+            var professionalId = TryGetGuid(obj, "client_reference_id")
+                ?? TryGetMetadataGuid(obj, "professionalId")
+                ?? throw new InvalidOperationException("Stripe event has no professional identifier.");
+            var planCode = TryGetMetadataPlan(obj, "planCode")
+                ?? throw new InvalidOperationException("Stripe event has no plan code.");
+            var customerId = TryGetString(obj, "customer") ?? throw new InvalidOperationException("Stripe customer id is missing.");
+            var subscriptionId = TryGetString(obj, "subscription") ?? TryGetString(obj, "id")
+                ?? throw new InvalidOperationException("Stripe subscription id is missing.");
+            var status = MapStripeStatus(obj, type);
+
+            await _professionals.UpsertFromStripeAsync(
+                professionalId, planCode, customerId, subscriptionId, status,
+                TryGetUnixDate(obj, "current_period_start") ?? DateTimeOffset.UtcNow,
+                TryGetUnixDate(obj, "current_period_end") ?? DateTimeOffset.UtcNow.AddMonths(1), ct);
+            await _workflows.ApplyStripeStatusAsync(
+                professionalId, planCode,
+                type == "checkout.session.completed" ? TryGetString(obj, "id") : null,
+                customerId, subscriptionId, status, null, ct);
         }
         else if (type == "customer.subscription.deleted")
         {
             var obj = root.GetProperty("data").GetProperty("object");
-            var professionalId = TryGetMetadataGuid(obj, "professionalId") ?? Guid.Empty;
-            await _professionals.UpsertFromStripeAsync(professionalId, PlanCode.ProFree, TryGetString(obj, "customer") ?? "", TryGetString(obj, "id") ?? "", SubscriptionStatus.Canceled, null, null, ct);
+            var subscriptionId = TryGetString(obj, "id") ?? throw new InvalidOperationException("Stripe subscription id is missing.");
+            var existing = await _professionalSubscriptions.GetByStripeSubscriptionIdAsync(subscriptionId, ct)
+                ?? throw new InvalidOperationException("Professional subscription was not found.");
+            existing.Status = SubscriptionStatus.Canceled;
+            existing.AutoRenew = false;
+            existing.CanceledAt = DateTimeOffset.UtcNow;
+            await _professionalSubscriptions.UpsertAsync(existing, ct);
+            await _workflows.ApplyStripeStatusAsync(
+                existing.ProfessionalId, PlanCode.ProFree, null, existing.StripeCustomerId,
+                subscriptionId, SubscriptionStatus.Canceled, null, ct);
         }
         else if (type is "invoice.paid" or "invoice.payment_failed")
         {
             var obj = root.GetProperty("data").GetProperty("object");
+            var stripeSubscriptionId = TryGetString(obj, "subscription");
+            var existing = string.IsNullOrWhiteSpace(stripeSubscriptionId)
+                ? null
+                : await _professionalSubscriptions.GetByStripeSubscriptionIdAsync(stripeSubscriptionId, ct);
+            var invoiceStatus = type == "invoice.paid" ? InvoiceStatus.Paid : InvoiceStatus.Failed;
+
             await _invoices.UpsertAsync(new SubscriptionInvoice
             {
                 Id = Guid.NewGuid(),
                 SubscriptionOwnerType = SubscriptionOwnerType.Professional,
-                SubscriptionId = Guid.Empty,
+                SubscriptionId = existing?.Id ?? Guid.Empty,
                 Provider = SubscriptionProvider.Stripe,
                 ExternalInvoiceId = TryGetString(obj, "id"),
                 Amount = TryGetDecimalCents(obj, "amount_paid") ?? TryGetDecimalCents(obj, "amount_due") ?? 0,
                 Currency = (TryGetString(obj, "currency") ?? "eur").ToUpperInvariant(),
-                Status = type == "invoice.paid" ? InvoiceStatus.Paid : InvoiceStatus.Failed,
+                Status = invoiceStatus,
                 InvoiceUrl = TryGetString(obj, "hosted_invoice_url"),
                 PaidAt = type == "invoice.paid" ? DateTimeOffset.UtcNow : null
             }, ct);
+
+            if (existing is not null)
+            {
+                existing.Status = type == "invoice.paid" ? SubscriptionStatus.Active : SubscriptionStatus.PastDue;
+                existing.AutoRenew = true;
+                await _professionalSubscriptions.UpsertAsync(existing, ct);
+                await _workflows.ApplyStripeStatusAsync(
+                    existing.ProfessionalId, PlanCode.ProFree, null, existing.StripeCustomerId,
+                    existing.StripeSubscriptionId, existing.Status,
+                    type == "invoice.payment_failed" ? "Stripe invoice payment failed." : null, ct);
+            }
         }
 
         await _webhooks.MarkProcessedAsync(webhookId, ct);
@@ -105,6 +157,18 @@ public sealed class SubscriptionWebhookService : ISubscriptionWebhookService
         return result;
     }
 
+    private static SubscriptionStatus MapStripeStatus(JsonElement obj, string eventType)
+    {
+        if (eventType == "checkout.session.completed") return SubscriptionStatus.Active;
+        return TryGetString(obj, "status") switch
+        {
+            "active" or "trialing" => SubscriptionStatus.Active,
+            "past_due" or "unpaid" => SubscriptionStatus.PastDue,
+            "canceled" => SubscriptionStatus.Canceled,
+            _ => SubscriptionStatus.Pending
+        };
+    }
+
     private static string? TryGetString(JsonElement obj, string property)
         => obj.TryGetProperty(property, out var value) && value.ValueKind != JsonValueKind.Null ? value.GetString() : null;
 
@@ -119,4 +183,9 @@ public sealed class SubscriptionWebhookService : ISubscriptionWebhookService
 
     private static decimal? TryGetDecimalCents(JsonElement obj, string property)
         => obj.TryGetProperty(property, out var value) && value.TryGetDecimal(out var cents) ? cents / 100m : null;
+
+    private static DateTimeOffset? TryGetUnixDate(JsonElement obj, string property)
+        => obj.TryGetProperty(property, out var value) && value.TryGetInt64(out var seconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds)
+            : null;
 }

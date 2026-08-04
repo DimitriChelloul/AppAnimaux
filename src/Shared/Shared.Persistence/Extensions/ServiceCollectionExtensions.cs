@@ -1,9 +1,10 @@
-﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Persistence.Abstractions;
 using Shared.Persistence.Postgres;
 
 namespace Shared.Persistence.Extensions;
+
 public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddPostgresPersistence(this IServiceCollection services, IConfiguration configuration)
@@ -23,4 +24,3 @@ public static class ServiceCollectionExtensions
         return services;
     }
 }
-

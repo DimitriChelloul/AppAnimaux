@@ -4,6 +4,7 @@ public sealed class StripeOptions
 {
     public string SecretKey { get; set; } = string.Empty;
     public string WebhookSecret { get; set; } = string.Empty;
+    public bool AllowSimulatedPayments { get; set; }
     public string ProfessionalSuccessUrl { get; set; } = string.Empty;
     public string ProfessionalCancelUrl { get; set; } = string.Empty;
     public string CustomerPortalReturnUrl { get; set; } = string.Empty;

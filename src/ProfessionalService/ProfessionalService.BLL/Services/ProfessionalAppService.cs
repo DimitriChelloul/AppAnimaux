@@ -67,7 +67,7 @@ public sealed class ProfessionalAppService : IProfessionalAppService
     public async Task<bool> DeleteMineAsync(Guid userId, Guid id, CancellationToken ct)
     {
         var deleted = await _professionals.DeleteAsync(id, userId, ct);
-return deleted;
+        return deleted;
     }
 
     public async Task<ProfessionalServiceItem?> AddServiceAsync(Guid userId, Guid professionalId, AddProfessionalServiceRequest request, CancellationToken ct)
@@ -103,13 +103,13 @@ return deleted;
         var plan = NormalizePlan(request.Plan);
         var status = NormalizeStatus(request.Status);
         var updated = await _professionals.SetSubscriptionAsync(professionalId, plan, status, ct);
-return updated;
+        return updated;
     }
 
     public async Task<bool> SetVerifiedAsync(Guid professionalId, bool isVerified, CancellationToken ct)
     {
         var updated = await _professionals.SetVerifiedAsync(professionalId, isVerified, ct);
-return updated;
+        return updated;
     }
 
     private async Task<ProfessionalDetailsResponse> BuildDetailsAsync(Professional professional, CancellationToken ct)

@@ -23,6 +23,7 @@ public sealed class DefaultEventRoutingMapper : IEventRoutingMapper
         // Subscriptions
         [EventTypes.Subscriptions.SubscriptionCreated] = RoutingKeys.Subscriptions.Created,
         [EventTypes.Subscriptions.SubscriptionActivated] = RoutingKeys.Subscriptions.Activated,
+        [EventTypes.Subscriptions.SubscriptionActivationFailed] = RoutingKeys.Subscriptions.ActivationFailed,
         [EventTypes.Subscriptions.SubscriptionRenewed] = RoutingKeys.Subscriptions.Renewed,
         [EventTypes.Subscriptions.SubscriptionCanceled] = RoutingKeys.Subscriptions.Canceled,
         [EventTypes.Subscriptions.SubscriptionExpired] = RoutingKeys.Subscriptions.Expired,
@@ -68,4 +69,3 @@ public sealed class DefaultEventRoutingMapper : IEventRoutingMapper
         throw new InvalidOperationException($"No routing key mapping for event type '{eventType}'.");
     }
 }
-

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -30,6 +30,7 @@ public static class EventTypes
     {
         public const string SubscriptionCreated = "Subscription.Created";
         public const string SubscriptionActivated = "Subscription.Activated";
+        public const string SubscriptionActivationFailed = "Subscription.ActivationFailed";
         public const string SubscriptionRenewed = "Subscription.Renewed";
         public const string SubscriptionCanceled = "Subscription.Canceled";
         public const string SubscriptionExpired = "Subscription.Expired";
@@ -73,4 +74,3 @@ public static class EventTypes
         public const string MessageSent = "Message.Sent";
     }
 }
-

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -6,6 +6,7 @@ namespace PaymentService.BLL.Services;
 
 using System.Text.Json;
 using PaymentService.DAL.Repositories;
+using PaymentService.DAL.Interfaces;
 using PaymentService.Domain.Entities;
 using Shared.Contracts.Events.Abstractions;
 using Shared.Contracts.Events.Payments;
@@ -16,11 +17,13 @@ public sealed class PaymentAppService : IPaymentAppService
 {
     private readonly IPaymentRepository _payments;
     private readonly IOutboxRepository _outbox;
+    private readonly ISubscriptionActivationSagaRepository _sagas;
 
-    public PaymentAppService(IPaymentRepository payments, IOutboxRepository outbox)
+    public PaymentAppService(IPaymentRepository payments, IOutboxRepository outbox, ISubscriptionActivationSagaRepository sagas)
     {
         _payments = payments;
         _outbox = outbox;
+        _sagas = sagas;
     }
 
     public async Task<Guid> SimulateSuccessAsync(Guid userId, string planCode, decimal amount, CancellationToken ct)
@@ -68,8 +71,13 @@ public sealed class PaymentAppService : IPaymentAppService
         });
 
         await _outbox.AddAsync(messageId, EventTypes.Payments.PaymentSucceeded, payloadJson, "payment", paymentId, ct);
+        await _sagas.CreatePendingAsync(new SubscriptionActivationSaga
+        {
+            PaymentId = paymentId,
+            UserId = userId,
+            PlanCode = planCode
+        }, ct);
 
         return paymentId;
     }
 }
-

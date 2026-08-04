@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -32,6 +32,7 @@ public static class RoutingKeys
     {
         public const string Created = "subscription.created.v1";
         public const string Activated = "subscription.activated.v1";
+        public const string ActivationFailed = "subscription.activation_failed.v1";
         public const string Renewed = "subscription.renewed.v1";
         public const string Canceled = "subscription.canceled.v1";
         public const string Expired = "subscription.expired.v1";
@@ -74,4 +75,3 @@ public static class RoutingKeys
         public const string MessageSent = "messaging.message_sent.v1";
     }
 }
-

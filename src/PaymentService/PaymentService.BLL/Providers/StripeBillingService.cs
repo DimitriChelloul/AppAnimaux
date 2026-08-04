@@ -10,28 +10,36 @@ using PaymentService.BLL.DTOs;
 using PaymentService.BLL.Interfaces;
 using PaymentService.BLL.Options;
 using PaymentService.Domain.Enums;
+using PaymentService.DAL.Interfaces;
 
 public sealed class StripeBillingService : IStripeBillingService
 {
     private readonly HttpClient _http;
     private readonly StripeOptions _options;
     private readonly ILogger<StripeBillingService> _logger;
+    private readonly ISubscriptionPlanRepository? _plans;
 
-    public StripeBillingService(HttpClient http, IOptions<StripeOptions> options, ILogger<StripeBillingService> logger)
+    public StripeBillingService(HttpClient http, IOptions<StripeOptions> options, ILogger<StripeBillingService> logger, ISubscriptionPlanRepository? plans = null)
     {
         _http = http;
         _options = options.Value;
         _logger = logger;
+        _plans = plans;
     }
 
     public async Task<StripeCheckoutSessionDto> CreateCheckoutSessionAsync(Guid professionalId, PlanCode planCode, string successUrl, string cancelUrl, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(_options.SecretKey))
+        if (string.IsNullOrWhiteSpace(_options.SecretKey) && _options.AllowSimulatedPayments)
         {
             var id = $"cs_sim_{Guid.NewGuid():N}";
             return new StripeCheckoutSessionDto(id, $"https://stripe.local/checkout/{id}");
         }
 
+        if (string.IsNullOrWhiteSpace(_options.SecretKey))
+            throw new InvalidOperationException("Stripe is not configured.");
+        var plan = _plans is null ? null : await _plans.GetByCodeAsync(planCode, ct);
+        if (plan?.OwnerType != SubscriptionOwnerType.Professional || string.IsNullOrWhiteSpace(plan.StripePriceId))
+            throw new InvalidOperationException("The professional plan has no configured Stripe price.");
         var values = new Dictionary<string, string>
         {
             ["mode"] = "subscription",
@@ -40,7 +48,9 @@ public sealed class StripeBillingService : IStripeBillingService
             ["client_reference_id"] = professionalId.ToString(),
             ["metadata[professionalId]"] = professionalId.ToString(),
             ["metadata[planCode]"] = planCode.ToString(),
-            ["line_items[0][price]"] = planCode.ToString(),
+            ["line_items[0][price]"] = plan.StripePriceId,
+            ["subscription_data[metadata][professionalId]"] = professionalId.ToString(),
+            ["subscription_data[metadata][planCode]"] = planCode.ToString(),
             ["line_items[0][quantity]"] = "1"
         };
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.stripe.com/v1/checkout/sessions")
@@ -63,11 +73,10 @@ public sealed class StripeBillingService : IStripeBillingService
 
     public async Task<StripePortalSessionDto> CreatePortalSessionAsync(string stripeCustomerId, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(_options.SecretKey))
-        {
+        if (string.IsNullOrWhiteSpace(_options.SecretKey) && _options.AllowSimulatedPayments)
             return new StripePortalSessionDto($"https://stripe.local/portal/{stripeCustomerId}");
-        }
-
+        if (string.IsNullOrWhiteSpace(_options.SecretKey))
+            throw new InvalidOperationException("Stripe is not configured.");
         var values = new Dictionary<string, string>
         {
             ["customer"] = stripeCustomerId,
@@ -101,7 +110,7 @@ public sealed class StripeBillingService : IStripeBillingService
     {
         if (string.IsNullOrWhiteSpace(_options.WebhookSecret))
         {
-            return true;
+            return _options.AllowSimulatedPayments;
         }
         if (string.IsNullOrWhiteSpace(signatureHeader)) return false;
         var timestamp = signatureHeader.Split(',').FirstOrDefault(x => x.StartsWith("t=", StringComparison.Ordinal))?.Substring(2);

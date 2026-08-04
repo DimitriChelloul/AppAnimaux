@@ -11,13 +11,15 @@ public sealed class ProfessionalSubscriptionService : IProfessionalSubscriptionS
     private readonly IProfessionalSubscriptionRepository _subscriptions;
     private readonly ISubscriptionPlanRepository _plans;
     private readonly IStripeBillingService _stripe;
+    private readonly IProfessionalSubscriptionWorkflowRepository _workflows;
 
-    public ProfessionalSubscriptionService(IProfessionalSubscriptionRepository subscriptions, ISubscriptionPlanRepository plans, IStripeBillingService stripe)
+    public ProfessionalSubscriptionService(IProfessionalSubscriptionRepository subscriptions, ISubscriptionPlanRepository plans, IStripeBillingService stripe, IProfessionalSubscriptionWorkflowRepository workflows)
 
     {
         _subscriptions = subscriptions;
         _plans = plans;
         _stripe = stripe;
+        _workflows = workflows;
     }
 
     public async Task<SubscriptionStatusDto> GetMineAsync(Guid professionalId, CancellationToken ct)
@@ -28,8 +30,19 @@ public sealed class ProfessionalSubscriptionService : IProfessionalSubscriptionS
         return Map(professionalId, plan.Code, sub);
     }
 
-    public Task<StripeCheckoutSessionDto> CreateCheckoutSessionAsync(CreateProfessionalSubscriptionDto dto, CancellationToken ct)
-        => _stripe.CreateCheckoutSessionAsync(dto.ProfessionalId, dto.PlanCode, dto.SuccessUrl, dto.CancelUrl, ct);
+    public async Task<StripeCheckoutSessionDto> CreateCheckoutSessionAsync(CreateProfessionalSubscriptionDto dto, CancellationToken ct)
+    {
+        var session = await _stripe.CreateCheckoutSessionAsync(
+            dto.ProfessionalId, dto.PlanCode, dto.SuccessUrl, dto.CancelUrl, ct);
+        await _workflows.StartAsync(new ProfessionalSubscriptionWorkflow
+        {
+            Id = Guid.NewGuid(),
+            ProfessionalId = dto.ProfessionalId,
+            PlanCode = dto.PlanCode,
+            CheckoutSessionId = session.SessionId
+        }, ct);
+        return session;
+    }
 
     public async Task<StripePortalSessionDto> CreatePortalSessionAsync(Guid professionalId, CancellationToken ct)
     {

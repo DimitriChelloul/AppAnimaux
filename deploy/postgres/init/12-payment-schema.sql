@@ -191,3 +191,50 @@ CREATE TABLE IF NOT EXISTS outbox_messages (
 
 CREATE INDEX IF NOT EXISTS idx_outbox_status ON outbox_messages (status);
 CREATE INDEX IF NOT EXISTS idx_outbox_occurred_on ON outbox_messages (occurred_on);
+
+------------------------------------------------------------
+-- Durable state for the payment -> subscription Saga
+------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS subscription_activation_sagas (
+    payment_id uuid PRIMARY KEY,
+    user_id uuid NOT NULL,
+    plan_code varchar(50) NOT NULL,
+    status varchar(30) NOT NULL,
+    subscription_id uuid,
+    failure_code varchar(100),
+    failure_reason text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    completed_at timestamptz,
+    CONSTRAINT ck_subscription_activation_saga_status
+        CHECK (status IN ('pending_activation', 'completed', 'activation_failed',
+                          'compensation_pending', 'compensated'))
+);
+CREATE INDEX IF NOT EXISTS idx_subscription_activation_sagas_status_updated
+    ON subscription_activation_sagas(status, updated_at);
+
+------------------------------------------------------------
+-- Durable Stripe workflow for professional subscriptions
+------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS professional_subscription_workflows (
+    id uuid PRIMARY KEY,
+    professional_id uuid NOT NULL,
+    plan_code varchar(50) NOT NULL,
+    checkout_session_id text NOT NULL UNIQUE,
+    stripe_customer_id text,
+    stripe_subscription_id text,
+    status varchar(30) NOT NULL,
+    failure_reason text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    completed_at timestamptz,
+    CONSTRAINT ck_professional_subscription_workflow_status
+        CHECK (status IN ('pending_payment', 'active', 'past_due', 'canceled', 'failed'))
+);
+CREATE INDEX IF NOT EXISTS idx_professional_subscription_workflows_owner
+    ON professional_subscription_workflows(professional_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_professional_subscription_workflows_status
+    ON professional_subscription_workflows(status, updated_at);
+CREATE INDEX IF NOT EXISTS idx_professional_subscription_workflows_stripe_subscription
+    ON professional_subscription_workflows(stripe_subscription_id)
+    WHERE stripe_subscription_id IS NOT NULL;

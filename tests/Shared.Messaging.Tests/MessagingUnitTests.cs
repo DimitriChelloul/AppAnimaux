@@ -73,4 +73,5 @@ public sealed class MessagingUnitTests
         Assert.Equal(correlationId.ToString(), headers["correlation_id"]);
         Assert.Equal(causationId.ToString(), headers["causation_id"]);
         Assert.Equal("IdentityService", headers["producer"]);
-    }}
+    }
+}

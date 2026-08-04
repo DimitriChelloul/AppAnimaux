@@ -48,7 +48,8 @@ public sealed class TransactionalOutboxIntegrationTests : IAsyncLifetime
         var messageId = Guid.NewGuid();
         await TransactionalOutbox.ExecuteAsync(async () =>
         {
-            using (var connection = _factory.Create()) {
+            using (var connection = _factory.Create())
+            {
                 connection.Open();
                 await connection.ExecuteAsync("INSERT INTO business_records(id, value) VALUES (@Id, 'committed')", new { Id = aggregateId });
             }
@@ -67,7 +68,8 @@ public sealed class TransactionalOutboxIntegrationTests : IAsyncLifetime
         var messageId = Guid.NewGuid();
         await Assert.ThrowsAsync<InvalidOperationException>(() => TransactionalOutbox.ExecuteAsync(async () =>
         {
-            using (var connection = _factory.Create()) {
+            using (var connection = _factory.Create())
+            {
                 connection.Open();
                 await connection.ExecuteAsync("INSERT INTO business_records(id, value) VALUES (@Id, 'rolled-back')", new { Id = aggregateId });
             }
@@ -173,4 +175,5 @@ public sealed class TransactionalOutboxIntegrationTests : IAsyncLifetime
             Interlocked.Increment(ref _callCount);
             await Task.Delay(250, ct);
         }
-    }}
+    }
+}

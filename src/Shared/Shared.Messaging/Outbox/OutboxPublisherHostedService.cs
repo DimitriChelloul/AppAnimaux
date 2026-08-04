@@ -214,5 +214,5 @@ headers: BuildHeaders(r),
         {
             headers[headerName] = value.ToString();
         }
-    }}
-
+    }
+}

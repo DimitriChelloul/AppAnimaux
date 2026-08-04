@@ -112,3 +112,7 @@ CREATE TABLE IF NOT EXISTS inbox_messages (
     event_type  varchar(200) NOT NULL,
     processed_on timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS payment_id uuid;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_subscriptions_payment_id
+    ON subscriptions(payment_id) WHERE payment_id IS NOT NULL;

@@ -1,5 +1,7 @@
 namespace PaymentService.Tests;
 
+using System.Text.Json;
+
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using PaymentService.BLL.DTOs;
@@ -21,8 +23,23 @@ public sealed class PaymentSystemTests
         var env = TestEnvironment.Create();
         var result = await env.Professionals.CreateCheckoutSessionAsync(new CreateProfessionalSubscriptionDto(env.ProfessionalId, PlanCode.ProBasic, "ok", "ko"), CancellationToken.None);
         Assert.StartsWith("cs_sim_", result.SessionId);
+        Assert.Contains("pending_payment", env.Workflows.Statuses);
     }
 
+    [Fact]
+    public async Task Paid_checkout_activates_professional_workflow()
+    {
+        var env = TestEnvironment.Create();
+        var payload = JsonSerializer.Serialize(new { id = "evt_checkout", type = "checkout.session.completed", data = new { @object = new { id = "cs_1", payment_status = "paid", client_reference_id = env.ProfessionalId, customer = "cus_1", subscription = "sub_1", metadata = new { professionalId = env.ProfessionalId, planCode = "ProBasic" } } } });
+
+        var result = await env.Webhooks.ProcessStripeAsync(payload, null, CancellationToken.None);
+        var subscription = await env.Professionals.GetMineAsync(env.ProfessionalId, CancellationToken.None);
+
+        Assert.True(result.Processed);
+        Assert.Equal(PlanCode.ProBasic, subscription.PlanCode);
+        Assert.Equal(SubscriptionStatus.Active, subscription.Status);
+        Assert.Contains(nameof(SubscriptionStatus.Active), env.Workflows.Statuses);
+    }
     [Fact]
     public async Task Professional_subscription_can_change_plan()
     {
@@ -98,6 +115,7 @@ public sealed class PaymentSystemTests
         public Guid UserId { get; } = Guid.NewGuid();
         public Guid ProfessionalId { get; } = Guid.NewGuid();
         public ISubscriptionEntitlementService Entitlements { get; private set; } = default!;
+        public FakeProfessionalWorkflows Workflows { get; private set; } = default!;
         public IProfessionalSubscriptionService Professionals { get; private set; } = default!;
         public IApplePurchaseService Apple { get; private set; } = default!;
         public IGooglePurchaseService Google { get; private set; } = default!;
@@ -113,13 +131,15 @@ public sealed class PaymentSystemTests
             var receipts = new FakeReceipts();
             var webhooks = new FakeWebhookEvents();
             var invoices = new FakeInvoices();
-            var stripe = new StripeBillingService(new HttpClient(), Options.Create(new StripeOptions()), NullLogger<StripeBillingService>.Instance);
+            var workflows = new FakeProfessionalWorkflows();
+            env.Workflows = workflows;
+            var stripe = new StripeBillingService(new HttpClient(), Options.Create(new StripeOptions { AllowSimulatedPayments = true }), NullLogger<StripeBillingService>.Instance, plans);
             env.Entitlements = new SubscriptionEntitlementService(users, pros, plans, ents);
             var userSvc = new UserSubscriptionService(users, plans);
-            env.Professionals = new ProfessionalSubscriptionService(pros, plans, stripe);
+            env.Professionals = new ProfessionalSubscriptionService(pros, plans, stripe, workflows);
             env.Apple = new ApplePurchaseService(Options.Create(new AppleOptions()), plans, receipts, userSvc);
             env.Google = new GooglePurchaseService(Options.Create(new GooglePlayOptions { PackageName = "com.appanimaux.mobile" }), plans, receipts, userSvc);
-            env.Webhooks = new SubscriptionWebhookService(webhooks, stripe, env.Apple, env.Google, env.Professionals, invoices);
+            env.Webhooks = new SubscriptionWebhookService(webhooks, stripe, env.Apple, env.Google, env.Professionals, pros, workflows, invoices);
             return env;
         }
     }
@@ -175,6 +195,26 @@ public sealed class PaymentSystemTests
         }
     }
 
+    public sealed class FakeProfessionalWorkflows : IProfessionalSubscriptionWorkflowRepository
+    {
+        public List<string> Statuses { get; } = [];
+
+        public Task StartAsync(ProfessionalSubscriptionWorkflow workflow, CancellationToken ct)
+        {
+            Statuses.Add("pending_payment");
+            return Task.CompletedTask;
+        }
+
+        public Task ApplyStripeStatusAsync(Guid professionalId, PlanCode planCode, string? checkoutSessionId,
+            string? stripeCustomerId, string? stripeSubscriptionId, SubscriptionStatus status,
+            string? failureReason, CancellationToken ct)
+        {
+            Statuses.Add(status.ToString());
+            return Task.CompletedTask;
+        }
+    }
     private sealed class FakeReceipts : IExternalPurchaseReceiptRepository { public Task InsertAsync(ExternalPurchaseReceipt receipt, CancellationToken ct) => Task.CompletedTask; }
     private sealed class FakeInvoices : ISubscriptionInvoiceRepository { public Task UpsertAsync(SubscriptionInvoice invoice, CancellationToken ct) => Task.CompletedTask; }
     private sealed class FakeWebhookEvents : IWebhookEventRepository { public Task<Guid> InsertAsync(WebhookEvent webhookEvent, CancellationToken ct) => Task.FromResult(webhookEvent.Id); public Task MarkProcessedAsync(Guid id, CancellationToken ct) => Task.CompletedTask; }
+
+}
