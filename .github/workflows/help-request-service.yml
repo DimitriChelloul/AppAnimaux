@@ -1,0 +1,37 @@
+name: HelpRequestService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/HelpRequestService/**'
+      - 'src/Shared/**'
+      - 'tests/HelpRequestService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/help-request-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/HelpRequestService/**'
+      - 'src/Shared/**'
+      - 'tests/HelpRequestService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/help-request-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: help-request
+      project: src/HelpRequestService/HelpRequestService.Api/HelpRequestService.Api.csproj
+      test_project: tests/HelpRequestService.Tests/HelpRequestService.Tests.csproj
+      assembly: HelpRequestService.Api

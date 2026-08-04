@@ -1,0 +1,37 @@
+name: AdvertisingService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/AdvertisingService/**'
+      - 'src/Shared/**'
+      - 'tests/AdvertisingService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/advertising-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/AdvertisingService/**'
+      - 'src/Shared/**'
+      - 'tests/AdvertisingService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/advertising-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: advertising
+      project: src/AdvertisingService/AdvertisingService.Api/AdvertisingService.Api.csproj
+      test_project: tests/AdvertisingService.Tests/AdvertisingService.Tests.csproj
+      assembly: AdvertisingService.Api

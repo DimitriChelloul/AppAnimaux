@@ -1,0 +1,37 @@
+name: ApiGatewayService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/ApiGatewayService/**'
+      - 'src/Shared/**'
+      - 'tests/ApiGatewayService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/api-gateway-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/ApiGatewayService/**'
+      - 'src/Shared/**'
+      - 'tests/ApiGatewayService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/api-gateway-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: api-gateway
+      project: src/ApiGatewayService/ApiGatewayService.Api/ApiGatewayService.Api.csproj
+      test_project: tests/ApiGatewayService.Tests/ApiGatewayService.Tests.csproj
+      assembly: ApiGatewayService.Api

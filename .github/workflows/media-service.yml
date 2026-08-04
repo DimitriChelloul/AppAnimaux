@@ -1,0 +1,37 @@
+name: MediaService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/MediaService/**'
+      - 'src/Shared/**'
+      - 'tests/MediaService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/media-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/MediaService/**'
+      - 'src/Shared/**'
+      - 'tests/MediaService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/media-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: media
+      project: src/MediaService/MediaService.Api/MediaService.Api.csproj
+      test_project: tests/MediaService.Tests/MediaService.Tests.csproj
+      assembly: MediaService.Api

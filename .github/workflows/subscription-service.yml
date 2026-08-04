@@ -1,0 +1,37 @@
+name: SubscriptionService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/SubscriptionService/**'
+      - 'src/Shared/**'
+      - 'tests/SubscriptionService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/subscription-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/SubscriptionService/**'
+      - 'src/Shared/**'
+      - 'tests/SubscriptionService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/subscription-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: subscription
+      project: src/SubscriptionService/SubscriptionService.Api/SubscriptionService.Api.csproj
+      test_project: tests/SubscriptionService.Tests/SubscriptionService.Tests.csproj
+      assembly: SubscriptionService.Api

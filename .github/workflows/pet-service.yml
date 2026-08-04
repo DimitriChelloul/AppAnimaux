@@ -1,0 +1,37 @@
+name: PetService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/PetService/**'
+      - 'src/Shared/**'
+      - 'tests/PetService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/pet-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/PetService/**'
+      - 'src/Shared/**'
+      - 'tests/PetService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/pet-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: pet
+      project: src/PetService/PetService.Api/PetService.Api.csproj
+      test_project: tests/PetService.Tests/PetService.Tests.csproj
+      assembly: PetService.Api

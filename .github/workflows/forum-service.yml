@@ -1,0 +1,37 @@
+name: ForumService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/ForumService/**'
+      - 'src/Shared/**'
+      - 'tests/ForumService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/forum-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/ForumService/**'
+      - 'src/Shared/**'
+      - 'tests/ForumService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/forum-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: forum
+      project: src/ForumService/ForumService.Api/ForumService.Api.csproj
+      test_project: tests/ForumService.Tests/ForumService.Tests.csproj
+      assembly: ForumService.Api

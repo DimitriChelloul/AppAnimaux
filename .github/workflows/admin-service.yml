@@ -1,0 +1,37 @@
+name: AdminService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/AdminService/**'
+      - 'src/Shared/**'
+      - 'tests/AdminService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/admin-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/AdminService/**'
+      - 'src/Shared/**'
+      - 'tests/AdminService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/admin-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: admin
+      project: src/AdminService/AdminService.Api/AdminService.Api.csproj
+      test_project: tests/AdminService.Tests/AdminService.Tests.csproj
+      assembly: AdminService.Api

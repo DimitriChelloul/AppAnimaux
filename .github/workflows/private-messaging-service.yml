@@ -1,0 +1,37 @@
+name: PrivateMessagingService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/PrivateMessagingService/**'
+      - 'src/Shared/**'
+      - 'tests/PrivateMessagingService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/private-messaging-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/PrivateMessagingService/**'
+      - 'src/Shared/**'
+      - 'tests/PrivateMessagingService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/private-messaging-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: private-messaging
+      project: src/PrivateMessagingService/PrivateMessagingService.Api/PrivateMessagingService.Api.csproj
+      test_project: tests/PrivateMessagingService.Tests/PrivateMessagingService.Tests.csproj
+      assembly: PrivateMessagingService.Api

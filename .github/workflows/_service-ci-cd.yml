@@ -1,0 +1,68 @@
+name: Reusable service CI/CD
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        required: true
+        type: string
+      project:
+        required: true
+        type: string
+      test_project:
+        required: false
+        type: string
+        default: ""
+      assembly:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  ci-cd:
+    name: Build, test and publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore "${{ inputs.project }}" -p:WarningsAsErrors=NU1903%3BNU1904
+
+      - name: Build
+        run: dotnet build "${{ inputs.project }}" --configuration Release --no-restore
+
+      - name: Test
+        if: inputs.test_project != ''
+        run: dotnet test "${{ inputs.test_project }}" --configuration Release --verbosity normal --collect:"XPlat Code Coverage"
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+          build-args: |
+            SERVICE_PROJECT=${{ inputs.project }}
+            SERVICE_ASSEMBLY=${{ inputs.assembly }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/appanimaux-${{ inputs.service }}:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/appanimaux-${{ inputs.service }}:latest

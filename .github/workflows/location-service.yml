@@ -1,0 +1,37 @@
+name: LocationService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/LocationService/**'
+      - 'src/Shared/**'
+      - 'tests/LocationService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/location-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/LocationService/**'
+      - 'src/Shared/**'
+      - 'tests/LocationService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/location-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: location
+      project: src/LocationService/LocationService.Api/LocationService.Api.csproj
+      test_project: tests/LocationService.Tests/LocationService.Tests.csproj
+      assembly: LocationService.Api

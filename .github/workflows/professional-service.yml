@@ -1,0 +1,36 @@
+name: ProfessionalService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/ProfessionalService/**'
+      - 'src/Shared/**'
+      - 'tests/ProfessionalService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/professional-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/ProfessionalService/**'
+      - 'src/Shared/**'
+      - 'tests/ProfessionalService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/professional-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: professional
+      project: src/ProfessionalService/ProfessionalService.Api/ProfessionalService.Api.csproj
+      assembly: ProfessionalService.Api

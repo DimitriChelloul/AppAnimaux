@@ -1,0 +1,37 @@
+name: ChatbotService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/ChatbotService/**'
+      - 'src/Shared/**'
+      - 'tests/ChatbotService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/chatbot-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/ChatbotService/**'
+      - 'src/Shared/**'
+      - 'tests/ChatbotService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/chatbot-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: chatbot
+      project: src/ChatbotService/ChatbotService.Api/ChatbotService.Api.csproj
+      test_project: tests/ChatbotService.Tests/ChatbotService.Tests.csproj
+      assembly: ChatbotService.Api

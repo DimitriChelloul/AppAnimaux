@@ -1,0 +1,37 @@
+name: UserProfileService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/UserProfileService/**'
+      - 'src/Shared/**'
+      - 'tests/UserProfileService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/user-profile-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/UserProfileService/**'
+      - 'src/Shared/**'
+      - 'tests/UserProfileService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/user-profile-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: user-profile
+      project: src/UserProfileService/UserProfileService.Api/UserProfileService.Api.csproj
+      test_project: tests/UserProfileService.Tests/UserProfileService.Tests.csproj
+      assembly: UserProfileService.Api

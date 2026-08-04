@@ -1,0 +1,37 @@
+name: AlertService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/AlertService/**'
+      - 'src/Shared/**'
+      - 'tests/AlertService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/alert-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/AlertService/**'
+      - 'src/Shared/**'
+      - 'tests/AlertService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/alert-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: alert
+      project: src/AlertService/AlertService.Api/AlertService.Api.csproj
+      test_project: tests/AlertService.Tests/AlertService.Tests.csproj
+      assembly: AlertService.Api

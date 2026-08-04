@@ -1,0 +1,37 @@
+name: CreditService CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/CreditService/**'
+      - 'src/Shared/**'
+      - 'tests/CreditService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/credit-service.yml'
+  push:
+    branches: [master, develop]
+    paths:
+      - 'src/CreditService/**'
+      - 'src/Shared/**'
+      - 'tests/CreditService.Tests/**'
+      - 'Dockerfile'
+      - 'global.json'
+      - '.github/workflows/_service-ci-cd.yml'
+      - '.github/workflows/credit-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  service:
+    uses: ./.github/workflows/_service-ci-cd.yml
+    with:
+      service: credit
+      project: src/CreditService/CreditService.Api/CreditService.Api.csproj
+      test_project: tests/CreditService.Tests/CreditService.Tests.csproj
+      assembly: CreditService.Api
