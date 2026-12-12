@@ -1,6 +1,7 @@
 using Dapper;
 using PrivateMessagingService.Domain.Entities;
 using Shared.Persistence.Abstractions;
+using System.Transactions;
 
 namespace PrivateMessagingService.DAL.Repositories;
 
@@ -14,7 +15,7 @@ public sealed class ConversationRepository : IConversationRepository
     {
         using var cn = _db.Create();
         cn.Open();
-        using var tx = cn.BeginTransaction();
+        using var tx = Transaction.Current is null ? cn.BeginTransaction() : null;
 
         var conversationId = await cn.QuerySingleAsync<Guid>(
             """
@@ -37,8 +38,53 @@ public sealed class ConversationRepository : IConversationRepository
                 tx);
         }
 
-        tx.Commit();
+        tx?.Commit();
         return conversationId;
+    }
+
+    public async Task<Guid> GetOrCreateForHelpOfferAsync(Guid helpRequestId, Guid helpOfferId, Guid requesterUserId, Guid helperUserId, string? title, CancellationToken ct)
+    {
+        using var cn = _db.Create();
+        cn.Open();
+        using var tx = Transaction.Current is null ? cn.BeginTransaction() : null;
+
+        var conversationId = await cn.QuerySingleAsync<Guid>(
+            """
+            INSERT INTO conversations (created_by_user_id, type, title, help_request_id, help_offer_id)
+            VALUES (@RequesterUserId, 'dm', @Title, @HelpRequestId, @HelpOfferId)
+            ON CONFLICT (help_offer_id) DO UPDATE SET updated_at = conversations.updated_at
+            RETURNING id
+            """,
+            new { RequesterUserId = requesterUserId, Title = title, HelpRequestId = helpRequestId, HelpOfferId = helpOfferId },
+            tx);
+
+        foreach (var memberId in new[] { requesterUserId, helperUserId }.Distinct())
+        {
+            await cn.ExecuteAsync(
+                """
+                INSERT INTO conversation_members (conversation_id, user_id, role)
+                VALUES (@ConversationId, @UserId, @Role)
+                ON CONFLICT (conversation_id, user_id) DO NOTHING
+                """,
+                new { ConversationId = conversationId, UserId = memberId, Role = memberId == requesterUserId ? "owner" : "member" },
+                tx);
+        }
+
+        tx?.Commit();
+        return conversationId;
+    }
+
+    public async Task<Conversation?> GetByHelpOfferForUserAsync(Guid helpOfferId, Guid userId, CancellationToken ct)
+    {
+        using var cn = _db.Create();
+        cn.Open();
+        return await cn.QuerySingleOrDefaultAsync<Conversation>(
+            $"""
+            {SelectConversationSql}
+            INNER JOIN conversation_members cm ON cm.conversation_id = c.id
+            WHERE c.help_offer_id = @HelpOfferId AND cm.user_id = @UserId AND cm.is_hidden = false
+            """,
+            new { HelpOfferId = helpOfferId, UserId = userId });
     }
 
     public async Task<Conversation?> GetByIdForUserAsync(Guid conversationId, Guid userId, CancellationToken ct)
@@ -121,7 +167,7 @@ public sealed class ConversationRepository : IConversationRepository
     {
         using var cn = _db.Create();
         cn.Open();
-        using var tx = cn.BeginTransaction();
+        using var tx = Transaction.Current is null ? cn.BeginTransaction() : null;
 
         var isMember = await cn.ExecuteScalarAsync<bool>(
             """
@@ -136,7 +182,7 @@ public sealed class ConversationRepository : IConversationRepository
             tx);
         if (!isMember)
         {
-            tx.Rollback();
+            tx?.Rollback();
             return null;
         }
 
@@ -162,7 +208,7 @@ public sealed class ConversationRepository : IConversationRepository
             new { MessageId = message.Id, CreatedAt = message.CreatedAt, ConversationId = conversationId },
             tx);
 
-        tx.Commit();
+        tx?.Commit();
         return message;
     }
 
@@ -186,7 +232,8 @@ public sealed class ConversationRepository : IConversationRepository
 
     private const string SelectConversationSql =
         """
-        SELECT c.id AS Id, c.type AS Type, c.title AS Title, c.created_by_user_id AS CreatedByUserId,
+        SELECT c.id AS Id, c.type AS Type, c.title AS Title, c.help_request_id AS HelpRequestId,
+               c.help_offer_id AS HelpOfferId, c.created_by_user_id AS CreatedByUserId,
                c.last_message_at AS LastMessageAt, c.last_message_id AS LastMessageId,
                c.is_archived AS IsArchived, c.created_at AS CreatedAt, c.updated_at AS UpdatedAt
         FROM conversations c

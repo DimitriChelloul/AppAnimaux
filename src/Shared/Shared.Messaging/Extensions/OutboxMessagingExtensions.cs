@@ -13,7 +13,10 @@ public static class OutboxMessagingExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.Configure<RabbitMqOptions>(configuration.GetSection("RabbitMq"));
+        services.AddOptions<RabbitMqOptions>()
+            .Bind(configuration.GetSection("RabbitMq"))
+            .Validate(o => !string.IsNullOrWhiteSpace(o.Password), "RabbitMq:Password must be injected at startup.")
+            .ValidateOnStart();
         services.AddScoped<IOutboxRepository, OutboxRepository>();
         services.AddSingleton<IRabbitMqConnection, RabbitMqConnection>();
         services.AddSingleton<IEventPublisher, RabbitMqEventPublisher>();

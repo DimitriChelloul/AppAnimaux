@@ -1,6 +1,6 @@
 -- 18-professional-schema.sql
 -- Schema du ProfessionalService (professional_db)
-connect professional_db
+\connect professional_db
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "citext";

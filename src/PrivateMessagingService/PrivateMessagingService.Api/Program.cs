@@ -8,6 +8,11 @@ using Shared.Messaging.Routing;
 using Shared.Messaging.Extensions;
 using Shared.Persistence.Extensions;
 using Shared.Persistence.Transactions;
+using Shared.Contracts.Events.Abstractions;
+using Shared.Contracts.Events.HelpRequests;
+using Shared.Contracts.Messaging;
+using Shared.Messaging.Consuming;
+using Shared.Messaging.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +24,27 @@ builder.Services.AddOutboxMessaging(builder.Configuration);
 
 builder.Services.AddScoped<IConversationRepository, ConversationRepository>();
 builder.Services.AddScoped<IPrivateMessagingAppService, PrivateMessagingAppService>();
+builder.Services.AddScoped<HelpOfferConversationHandler>();
+builder.Services.AddSingleton<IEventHandlerRegistry>(sp =>
+{
+    var registry = new EventHandlerRegistry();
+    registry.Register(EventTypes.HelpRequests.HelpOfferCreated, async (json, ct) =>
+    {
+        var envelope = System.Text.Json.JsonSerializer.Deserialize<EventEnvelope<HelpOfferCreatedEvent>>(json, JsonDefaults.Options)
+                       ?? throw new InvalidOperationException("Envelope null");
+        using var scope = sp.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<HelpOfferConversationHandler>().HandleCreatedAsync(envelope.Data, ct);
+    });
+    registry.Register(EventTypes.HelpRequests.HelpOfferAccepted, async (json, ct) =>
+    {
+        var envelope = System.Text.Json.JsonSerializer.Deserialize<EventEnvelope<HelpOfferAcceptedEvent>>(json, JsonDefaults.Options)
+                       ?? throw new InvalidOperationException("Envelope null");
+        using var scope = sp.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<HelpOfferConversationHandler>().HandleAcceptedAsync(envelope.Data, ct);
+    });
+    return registry;
+});
+builder.Services.AddHostedService<RabbitMqConsumerHostedService>();
 
 
 var app = builder.Build();

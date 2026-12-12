@@ -18,4 +18,12 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PrivateMessagingService\PrivateMessagingService.BLL\PrivateMessagingService.BLL.csproj" />
+    <ProjectReference Include="..\..\src\PrivateMessagingService\PrivateMessagingService.DAL\PrivateMessagingService.DAL.csproj" />
+    <ProjectReference Include="..\..\src\PrivateMessagingService\PrivateMessagingService.Domain\PrivateMessagingService.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Shared\Shared.Contracts\Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Shared\Shared.Messaging\Shared.Messaging.csproj" />
+  </ItemGroup>
+
 </Project>

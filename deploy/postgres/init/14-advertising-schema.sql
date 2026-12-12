@@ -1,6 +1,6 @@
 -- 01-advertising-schema.sql
 -- Schéma du AdvertisingService (advertising_db)
-connect advertising_db
+\connect advertising_db
 -- Objectif: campagnes, impressions, clics, budget, ciblage
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";

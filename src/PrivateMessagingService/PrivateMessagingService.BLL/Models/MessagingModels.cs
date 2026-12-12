@@ -15,3 +15,5 @@ public sealed record ConversationsResponse(IReadOnlyCollection<Conversation> Ite
 public sealed record MessagesResponse(IReadOnlyCollection<Message> Items, int Count);
 
 public sealed record ConversationDetailsResponse(Conversation Conversation, IReadOnlyCollection<Guid> MemberUserIds);
+
+public sealed record HelpOfferConversationResponse(string Status, ConversationDetailsResponse? Conversation);

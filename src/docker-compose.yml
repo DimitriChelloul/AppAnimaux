@@ -4,7 +4,7 @@ services:
     container_name: appanimaux-dev-postgres
     environment:
       POSTGRES_USER: app_user
-      POSTGRES_PASSWORD: ChangeMe!
+      POSTGRES_PASSWORD: ${APPANIMAUX_POSTGRES_PASSWORD:?set APPANIMAUX_POSTGRES_PASSWORD in your local environment}
       POSTGRES_DB: identity_db
     ports:
       - "55432:5432"
@@ -23,7 +23,7 @@ services:
     container_name: appanimaux-dev-rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: app_user
-      RABBITMQ_DEFAULT_PASS: ChangeMe!
+      RABBITMQ_DEFAULT_PASS: ${APPANIMAUX_RABBITMQ_PASSWORD:?set APPANIMAUX_RABBITMQ_PASSWORD in your local environment}
     ports:
       - "5672:5672"
       - "15672:15672"

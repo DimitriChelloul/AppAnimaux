@@ -1,6 +1,6 @@
 -- 01-subscription-schema.sql
 -- Schéma du SubscriptionService (subscription_db)
-connect subscription_db
+\connect subscription_db
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 

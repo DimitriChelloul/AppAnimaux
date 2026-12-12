@@ -1,6 +1,6 @@
 -- 01-helprequest-schema.sql
 -- Schéma du HelpRequestService (helprequest_db)
-connect helprequest_db
+\connect helprequest_db
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 

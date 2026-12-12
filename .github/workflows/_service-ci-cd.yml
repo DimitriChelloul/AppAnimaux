@@ -1,4 +1,4 @@
-name: Reusable service CI/CD
+name: Reusable service CI
 
 on:
   workflow_call:
@@ -19,15 +19,15 @@ on:
 
 permissions:
   contents: read
-  packages: write
+  packages: read
 
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
-  ci-cd:
-    name: Build, test and publish
+  ci:
+    name: Build and test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,38 +46,14 @@ jobs:
         if: inputs.test_project != ''
         run: dotnet test "${{ inputs.test_project }}" --configuration Release --verbosity normal --collect:"XPlat Code Coverage"
 
-      - name: Log in to GitHub Container Registry
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and publish image
-        id: docker_publish
-        continue-on-error: true
+      - name: Build image without publishing
         uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+          push: false
           build-args: |
             SERVICE_PROJECT=${{ inputs.project }}
             SERVICE_ASSEMBLY=${{ inputs.assembly }}
           tags: |
             ghcr.io/dimitrichelloul/appanimaux-${{ inputs.service }}:${{ github.sha }}
-            ghcr.io/dimitrichelloul/appanimaux-${{ inputs.service }}:latest
-      - name: Retry build and publish image
-        if: steps.docker_publish.outcome == 'failure'
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: Dockerfile
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
-          build-args: |
-            SERVICE_PROJECT=${{ inputs.project }}
-            SERVICE_ASSEMBLY=${{ inputs.assembly }}
-          tags: |
-            ghcr.io/dimitrichelloul/appanimaux-${{ inputs.service }}:${{ github.sha }}
-            ghcr.io/dimitrichelloul/appanimaux-${{ inputs.service }}:latest

@@ -1,6 +1,6 @@
 -- 01-payment-schema.sql
 -- Schéma du PaymentService (payment_db)
-connect payment_db
+\connect payment_db
 -- Objectif: paiements, remboursements, webhooks, et lien vers abonnements/credits.
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";

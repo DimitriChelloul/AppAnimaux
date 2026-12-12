@@ -1,6 +1,7 @@
 using Dapper;
 using PetService.Domain.Entities;
 using Shared.Persistence.Abstractions;
+using System.Transactions;
 
 namespace PetService.DAL.Repositories;
 
@@ -145,7 +146,7 @@ public sealed class PetRepository : IPetRepository
         using var cn = _db.Create();
         cn.Open();
 
-        using var tx = cn.BeginTransaction();
+        using var tx = Transaction.Current is null ? cn.BeginTransaction() : null;
         if (isPrimary)
         {
             await cn.ExecuteAsync("UPDATE pet_photos SET is_primary = false WHERE pet_id = @PetId", new { PetId = petId }, tx);
@@ -174,7 +175,7 @@ public sealed class PetRepository : IPetRepository
             new { PetId = petId, MediaId = mediaId, MediaUrl = mediaUrl, DisplayOrder = displayOrder, Caption = caption, IsPrimary = isPrimary },
             tx);
 
-        tx.Commit();
+        tx?.Commit();
         return photo;
     }
 
@@ -208,7 +209,7 @@ public sealed class PetRepository : IPetRepository
         using var cn = _db.Create();
         cn.Open();
 
-        using var tx = cn.BeginTransaction();
+        using var tx = Transaction.Current is null ? cn.BeginTransaction() : null;
         var updated = await cn.ExecuteAsync(
             """
             UPDATE pets
@@ -227,7 +228,7 @@ public sealed class PetRepository : IPetRepository
             await cn.ExecuteAsync("UPDATE pet_photos SET is_primary = true WHERE pet_id = @PetId AND media_id = @MediaId", new { PetId = petId, MediaId = mediaId }, tx);
         }
 
-        tx.Commit();
+        tx?.Commit();
         return updated > 0;
     }
 }

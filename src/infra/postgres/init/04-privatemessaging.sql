@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS conversations (
     created_by_user_id uuid NOT NULL,
     type text NOT NULL DEFAULT 'dm',
     title text NULL,
+    help_request_id uuid NULL,
+    help_offer_id uuid NULL,
     last_message_id uuid NULL,
     last_message_at timestamptz NULL,
     is_archived boolean NOT NULL DEFAULT false,
@@ -74,6 +76,7 @@ CREATE TABLE IF NOT EXISTS outbox_messages (
 
 CREATE INDEX IF NOT EXISTS ix_conversations_created_by ON conversations (created_by_user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS ix_conversations_last_message_at ON conversations (last_message_at DESC NULLS LAST);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_conversations_help_offer_id ON conversations (help_offer_id);
 CREATE INDEX IF NOT EXISTS ix_conversation_members_user ON conversation_members (user_id, is_hidden);
 CREATE INDEX IF NOT EXISTS ix_messages_conversation_created ON messages (conversation_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS ix_outbox_messages_status_occurred_on

@@ -1,6 +1,6 @@
 -- 01-userprofile-schema.sql
 -- Schéma du UserProfileService (userprofile_db)
-connect userprofile_db
+\connect userprofile_db
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "citext";

@@ -18,7 +18,10 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddPostgresPersistence(builder.Configuration);
-builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection("Jwt"))
+    .Validate(o => !string.IsNullOrWhiteSpace(o.SigningKey) && o.SigningKey.Length >= 32, "Jwt:SigningKey must be injected and contain at least 32 characters.")
+    .ValidateOnStart();
 builder.Services.AddOutboxMessaging(builder.Configuration);
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();

@@ -1,6 +1,6 @@
 -- 17-alert-schema.sql
 -- Schéma de la base alert_db (service AlertService)
-connect alert_db
+\connect alert_db
 
 -- Si tu es dans psql :
 -- \connect alert_db;

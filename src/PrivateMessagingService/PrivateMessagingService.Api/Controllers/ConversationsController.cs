@@ -54,6 +54,17 @@ public sealed class ConversationsController : ControllerBase
         return result is null ? NotFound() : Ok(result);
     }
 
+    [HttpGet("help-offers/{helpOfferId:guid}")]
+    public async Task<IActionResult> GetForHelpOffer(Guid helpOfferId, CancellationToken ct)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized(new { message = "Missing X-User-Id header." });
+        }
+
+        return Ok(await _messaging.GetHelpOfferConversationAsync(userId, helpOfferId, ct));
+    }
+
     [HttpGet("{id:guid}/messages")]
     public async Task<IActionResult> GetMessages(Guid id, [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
     {

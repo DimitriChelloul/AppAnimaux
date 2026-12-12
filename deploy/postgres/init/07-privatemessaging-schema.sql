@@ -1,6 +1,6 @@
 -- 01-privatemessaging-schema.sql
 -- Schéma du PrivateMessagingService (privatemessaging_db)
-connect privatemessaging_db
+\connect privatemessaging_db
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS conversations (
 
     type             varchar(20) NOT NULL DEFAULT 'dm', -- dm/group
     title            text,                              -- pour group
+    help_request_id  uuid,
+    help_offer_id    uuid,
     created_by_user_id uuid NOT NULL,                   -- IdentityService (pas de FK inter-db)
 
     last_message_at  timestamptz,
@@ -25,6 +27,9 @@ CREATE TABLE IF NOT EXISTS conversations (
 
 CREATE INDEX IF NOT EXISTS idx_conversations_last_message_at
 ON conversations (last_message_at DESC);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_conversations_help_offer_id
+ON conversations (help_offer_id);
 
 ------------------------------------------------------------
 -- conversation_members : membres d'une conversation
@@ -143,3 +148,9 @@ CREATE TABLE IF NOT EXISTS outbox_messages (
 
 CREATE INDEX IF NOT EXISTS idx_outbox_status ON outbox_messages (status);
 CREATE INDEX IF NOT EXISTS idx_outbox_occurred_on ON outbox_messages (occurred_on);
+
+CREATE TABLE IF NOT EXISTS inbox_messages (
+    message_id uuid PRIMARY KEY,
+    event_type varchar(200) NOT NULL,
+    processed_on timestamptz NOT NULL DEFAULT now()
+);

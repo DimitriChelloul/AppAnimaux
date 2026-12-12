@@ -3,7 +3,7 @@ services:
     image: postgres:16
     container_name: appanimaux-postgres
     environment:
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${APPANIMAUX_POSTGRES_PASSWORD:?set APPANIMAUX_POSTGRES_PASSWORD in your local environment}
       POSTGRES_USER: postgres
       POSTGRES_DB: postgres
     ports:
@@ -25,7 +25,7 @@ services:
       - "15672:15672"
     environment:
       RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_PASS: ${APPANIMAUX_RABBITMQ_PASSWORD:?set APPANIMAUX_RABBITMQ_PASSWORD in your local environment}
 
 volumes:
   appanimaux_pgdata:

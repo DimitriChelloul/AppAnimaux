@@ -1,6 +1,7 @@
 using Dapper;
 using HelpRequestService.Domain.Entities;
 using Shared.Persistence.Abstractions;
+using System.Transactions;
 
 namespace HelpRequestService.DAL.Repositories;
 
@@ -212,7 +213,7 @@ public sealed class HelpRequestRepository : IHelpRequestRepository
     {
         using var cn = _db.Create();
         cn.Open();
-        using var tx = cn.BeginTransaction();
+        using var tx = Transaction.Current is null ? cn.BeginTransaction() : null;
 
         var request = await cn.QuerySingleOrDefaultAsync<HelpRequest>(
             $"{SelectSql} WHERE id = @HelpRequestId AND requester_user_id = @RequesterUserId",
@@ -220,7 +221,7 @@ public sealed class HelpRequestRepository : IHelpRequestRepository
             tx);
         if (request is null || request.Status != "published")
         {
-            tx.Rollback();
+            tx?.Rollback();
             return null;
         }
 
@@ -238,7 +239,7 @@ public sealed class HelpRequestRepository : IHelpRequestRepository
             tx);
         if (offer is null)
         {
-            tx.Rollback();
+            tx?.Rollback();
             return null;
         }
 
@@ -259,7 +260,7 @@ public sealed class HelpRequestRepository : IHelpRequestRepository
             new { HelpRequestId = helpRequestId, OfferId = offerId, RequesterUserId = requesterUserId, offer.HelperUserId },
             tx);
 
-        tx.Commit();
+        tx?.Commit();
         return match;
     }
 

@@ -11,4 +11,5 @@ public interface IPrivateMessagingAppService
     Task<MessagesResponse> GetMessagesAsync(Guid userId, Guid conversationId, int page, int pageSize, CancellationToken ct);
     Task<Message?> SendMessageAsync(Guid userId, Guid conversationId, SendMessageRequest request, CancellationToken ct);
     Task<bool> MarkReadAsync(Guid userId, Guid conversationId, MarkConversationReadRequest request, CancellationToken ct);
+    Task<HelpOfferConversationResponse> GetHelpOfferConversationAsync(Guid userId, Guid helpOfferId, CancellationToken ct);
 }

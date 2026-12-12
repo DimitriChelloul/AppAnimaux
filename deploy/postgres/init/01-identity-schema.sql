@@ -1,6 +1,6 @@
 -- 01-identity-schema.sql
 -- Schéma de la base identity_db (service IdentityService)
-connect identity_db
+\connect identity_db
 
 -- Si tu es dans psql :
 -- \connect identity_db;

@@ -53,6 +53,18 @@ public sealed class PrivateMessagingAppService : IPrivateMessagingAppService
         return new ConversationDetailsResponse(conversation, members);
     }
 
+    public async Task<HelpOfferConversationResponse> GetHelpOfferConversationAsync(Guid userId, Guid helpOfferId, CancellationToken ct)
+    {
+        var conversation = await _conversations.GetByHelpOfferForUserAsync(helpOfferId, userId, ct);
+        if (conversation is null)
+        {
+            return new HelpOfferConversationResponse("preparing", null);
+        }
+
+        var members = await _conversations.GetMemberIdsAsync(conversation.Id, ct);
+        return new HelpOfferConversationResponse("ready", new ConversationDetailsResponse(conversation, members));
+    }
+
     public async Task<MessagesResponse> GetMessagesAsync(Guid userId, Guid conversationId, int page, int pageSize, CancellationToken ct)
     {
         var items = await _conversations.GetMessagesAsync(conversationId, userId, page, pageSize, ct);

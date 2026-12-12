@@ -1,6 +1,7 @@
 using Dapper;
 using IdentityService.Domain.Entities;
 using Shared.Persistence.Abstractions;
+using System.Transactions;
 
 namespace IdentityService.DAL.Repositories;
 
@@ -20,7 +21,7 @@ public sealed class RegistrationRepository : IRegistrationRepository
     {
         using var cn = _db.Create();
         cn.Open();
-        using var tx = cn.BeginTransaction();
+        using var tx = Transaction.Current is null ? cn.BeginTransaction() : null;
 
         try
         {
@@ -64,12 +65,12 @@ public sealed class RegistrationRepository : IRegistrationRepository
                 new { UserId = userId },
                 tx);
 
-            tx.Commit();
+            tx?.Commit();
             return user;
         }
         catch
         {
-            tx.Rollback();
+            tx?.Rollback();
             throw;
         }
     }
