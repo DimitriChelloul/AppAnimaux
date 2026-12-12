@@ -19,7 +19,8 @@ public static class MauiProgram
 		builder.Logging.AddDebug();
 #endif
 		builder.Services.AddSingleton<ApiClient>();
-		builder.Services.AddSingleton<AppShell>();
+		builder.Services.AddTransient<AppShell>();
+		builder.Services.AddTransient<ProfessionalPage>();
 		builder.Services.AddTransient<MainPage>();
 		builder.Services.AddTransient<HomePage>();
 		builder.Services.AddTransient<MessagesPage>();

@@ -16,6 +16,19 @@ public sealed class HelpOfferConversationTests
     private readonly Guid _offerId = Guid.NewGuid();
 
     [Fact]
+    public async Task Inbox_and_read_receipts_are_scoped_to_members()
+    {
+        var (_, handler, app) = CreateSystem();
+        var id = await handler.HandleCreatedAsync(CreatedEvent(), default);
+        var message = await app.SendMessageAsync(_helper, id, new("Disponible", "text", null), default);
+
+        Assert.Equal(id, Assert.Single((await app.GetMineAsync(_requester, 1, 20, default)).Items).Id);
+        Assert.Empty((await app.GetMineAsync(_thirdParty, 1, 20, default)).Items);
+        Assert.False(await app.MarkReadAsync(_thirdParty, id, new(message!.Id), default));
+        Assert.True(await app.MarkReadAsync(_requester, id, new(message.Id), default));
+    }
+
+    [Fact]
     public async Task Requester_and_helper_can_exchange_before_acceptance()
     {
         var (repository, handler, app) = CreateSystem();

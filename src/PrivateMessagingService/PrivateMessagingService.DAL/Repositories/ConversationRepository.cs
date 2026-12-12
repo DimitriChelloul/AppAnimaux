@@ -113,11 +113,17 @@ public sealed class ConversationRepository : IConversationRepository
 
         var rows = await cn.QueryAsync<Conversation>(
             $"""
-            {SelectConversationSql}
+            SELECT c.*, EXISTS (
+                SELECT 1 FROM messages m
+                WHERE m.conversation_id = c.Id AND m.sender_user_id <> @UserId
+                  AND m.is_deleted = false
+                  AND (cm.last_read_at IS NULL OR m.created_at > cm.last_read_at)
+            ) AS HasUnread
+            FROM ({SelectConversationSql}) c
             INNER JOIN conversation_members cm ON cm.conversation_id = c.id
             WHERE cm.user_id = @UserId
               AND cm.is_hidden = false
-            ORDER BY c.last_message_at DESC NULLS LAST, c.created_at DESC
+            ORDER BY c.LastMessageAt DESC NULLS LAST, c.CreatedAt DESC, c.Id
             LIMIT @PageSize OFFSET @Offset
             """,
             new { UserId = userId, PageSize = pageSize, Offset = (page - 1) * pageSize });
@@ -154,8 +160,8 @@ public sealed class ConversationRepository : IConversationRepository
             INNER JOIN conversation_members cm ON cm.conversation_id = m.conversation_id
             WHERE m.conversation_id = @ConversationId
               AND cm.user_id = @UserId
-              AND m.is_deleted = false
-            ORDER BY m.created_at DESC
+              AND cm.is_hidden = false AND m.is_deleted = false
+            ORDER BY m.created_at DESC, m.id DESC
             LIMIT @PageSize OFFSET @Offset
             """,
             new { ConversationId = conversationId, UserId = userId, PageSize = pageSize, Offset = (page - 1) * pageSize });
@@ -221,9 +227,12 @@ public sealed class ConversationRepository : IConversationRepository
             """
             UPDATE conversation_members
             SET last_read_message_id = COALESCE(@MessageId, last_read_message_id),
-                last_read_at = now()
+                last_read_at = GREATEST(last_read_at, COALESCE(
+                    (SELECT created_at FROM messages WHERE id = @MessageId AND conversation_id = @ConversationId), now()))
             WHERE conversation_id = @ConversationId
-              AND user_id = @UserId
+              AND user_id = @UserId AND is_hidden = false
+              AND (@MessageId IS NULL OR EXISTS (
+                  SELECT 1 FROM messages WHERE id = @MessageId AND conversation_id = @ConversationId AND is_deleted = false))
             """,
             new { ConversationId = conversationId, UserId = userId, MessageId = messageId });
 

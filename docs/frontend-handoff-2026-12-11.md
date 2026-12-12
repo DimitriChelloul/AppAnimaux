@@ -33,3 +33,20 @@ La restauration déjà réalisée concernait uniquement `helprequest_db`, pas to
 7. Monétisation : les services existent mais ne doivent être exposés au mobile que via des routes passerelle utilisateur sûres et une sandbox déjà configurée. Aucun achat réel n'a été activé.
 
 Administration, modération avancée, campagnes et reporting restent destinés à un futur tableau de bord web, pas à l'application mobile.
+
+## Reprise du 12 décembre 2026 sur la base de aac7537
+
+- Entraide utilise la liste simple de `GET /pets/mine` puis la fiche détaillée de l’animal sélectionné. La modification du nom et de l’espèce conserve les autres champs. L’ajout de photos privées passe par deux requêtes. En cas d’échec de la seconde, un fichier peut rester sans lien. Aucune route DELETE média ou photo n’est disponible.
+- Messages charge les conversations par 20 et les messages par 50. La requête de boîte calcule les non-lus par membre. La lecture transmet le dernier message de la première page. Les requêtes SQL restent à valider sur PostgreSQL avec deux membres et un tiers.
+- Annuaire donne accès aux avis publics et au signalement. L’espace pro charge et publie la fiche du compte connecté. Aucune modification du statut vérifié ou de l’abonnement. La rédaction d’un avis nécessite une mise en relation identifiable et autorisée.
+- Forum ouvre les réponses depuis la liste. Assistant reste sur le contrat de question existant. Les actions des pages de fonctionnalité sont sérialisées par page. La déconnexion tente la révocation puis recrée les pages pour vider les données affichées.
+- Récupération et suppression du compte sans contrat Identity disponible. Aucun parcours de paiement activé.
+
+### Recette Android restante
+
+Utiliser un AVD ou appareil de test, la passerelle locale et des comptes dédiés. Vérifier `adb devices -l`, puis exécuter `adb reverse tcp:5012 tcp:5012` et `dotnet build src/AppAnimaux.Mobile/AppAnimaux.Mobile.csproj -f net10.0-android -c Debug -t:Run`. Release conserve une adresse volontairement inactive.
+
+1. Tester la connexion depuis Entraide et le retour à l’accueil, les notifications, le profil et les erreurs réseau. Vérifier les onglets supplémentaires sur petit écran.
+2. Sélectionner le deuxième animal, modifier son nom, ajouter et ouvrir une photo privée. Vérifier l’association à la demande puis l’annulation et la confirmation de suppression sur un animal de test.
+3. Vérifier les limites de pagination, l’indicateur de lecture entre deux comptes et le refus d’accès d’un tiers. Tester un envoi interrompu.
+4. Essayer la fiche pro, les avis, le forum et l’assistant avec des données de test. Vérifier les listes vides et les erreurs. Tester la déconnexion hors ligne et le changement de compte sans réapparition de contenu privé.

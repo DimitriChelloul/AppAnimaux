@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Exclude MAUI from the backend job
+        run: dotnet sln AppAnimaux.sln remove src/AppAnimaux.Mobile/AppAnimaux.Mobile.csproj
       - name: Restore
         run: dotnet restore AppAnimaux.sln -p:WarningsAsErrors=NU1903%3BNU1904
       - name: Build
@@ -51,6 +53,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Install Android workload
-        run: dotnet workload install android
+        run: dotnet workload install maui-android
       - name: Build Android without publishing
-        run: dotnet build src/AppAnimaux.Mobile/AppAnimaux.Mobile.csproj -f net10.0-android --configuration Release
+        run: dotnet build src/AppAnimaux.Mobile/AppAnimaux.Mobile.csproj -p:TargetFrameworks=net10.0-android -f net10.0-android --configuration Release

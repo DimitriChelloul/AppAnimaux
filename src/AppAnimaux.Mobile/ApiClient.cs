@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace AppAnimaux.Mobile;
 
-public sealed class ApiClient
+public sealed partial class ApiClient
 {
     private const string AccessKey = "session-access-token";
     private const string RefreshKey = "session-refresh-token";
@@ -20,7 +20,27 @@ public sealed class ApiClient
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
     private readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web) { PropertyNameCaseInsensitive = true };
     public async Task<bool> HasSessionAsync() => !string.IsNullOrWhiteSpace(await SecureStorage.Default.GetAsync(RefreshKey));
-    public void Logout()
+    public async Task<bool> LogoutAsync()
+    {
+        await _refreshLock.WaitAsync();
+        try
+        {
+            var refreshToken = await SecureStorage.Default.GetAsync(RefreshKey);
+            if (string.IsNullOrWhiteSpace(refreshToken)) return true;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            using var response = await _http.PostAsJsonAsync("/auth/logout", new { refreshToken }, timeout.Token);
+            return response.IsSuccessStatusCode;
+        }
+        catch (HttpRequestException) { return false; }
+        catch (OperationCanceledException) { return false; }
+        finally
+        {
+            try { ClearSession(); }
+            finally { _refreshLock.Release(); }
+        }
+    }
+
+    private static void ClearSession()
     {
         SecureStorage.Default.Remove(AccessKey);
         SecureStorage.Default.Remove(RefreshKey);
@@ -28,14 +48,14 @@ public sealed class ApiClient
     }
     public async Task LoginAsync(string? email, string? password, bool register) { using var r = await _http.PostAsJsonAsync(register ? "/auth/register" : "/auth/login", new { email, password }); await Save(await Read<AuthResponse>(r)); }
     public Task<PetResponse> CreatePetAsync(string? name, string? species) => Send<PetResponse>(HttpMethod.Post, "/pets", new { name, species, breed=(string?)null, sex=(string?)null, birthdate=(DateTime?)null, weightKg=(decimal?)null, color=(string?)null, microchipId=(string?)null, tattooId=(string?)null, isNeutered=false, allergies=(string?)null, notes=(string?)null });
-    public Task<List<PetResponse>> GetPetsAsync() => Send<List<PetResponse>>(HttpMethod.Get, "/pets/mine");
+    public Task<List<PetDto>> GetPetsAsync() => Send<List<PetDto>>(HttpMethod.Get, "/pets/mine");
     public async Task<Guid> CreateDraftAsync(Guid? petId, string? title, string? helpType) { var x = await Send<HelpDetails>(HttpMethod.Post, "/help-requests", new { petId, title, description=(string?)null, helpType, city=(string?)null, postalCode=(string?)null, latitude=(double?)null, longitude=(double?)null, startAt=(DateTimeOffset?)null, endAt=(DateTimeOffset?)null, isPaid=false, budgetAmount=(decimal?)null, currency="EUR" }); return x.HelpRequest.Id; }
     public Task PublishAsync(Guid id) => SendEmpty(HttpMethod.Post, $"/help-requests/{id}/publish");
     public Task<List<HelpRequestDto>> SearchAsync() => Send<List<HelpRequestDto>>(HttpMethod.Get, "/help-requests/search?page=1&pageSize=50");
     public Task<HelpOfferDto> OfferAsync(Guid requestId, string? message) => Send<HelpOfferDto>(HttpMethod.Post, $"/help-requests/{requestId}/proposals", new { message, proposedAmount=(decimal?)null, currency="EUR" });
     public Task<OfferConversationResponse> GetOfferConversationAsync(Guid offerId) => Send<OfferConversationResponse>(HttpMethod.Get, $"/conversations/help-offers/{offerId}");
     public Task SendMessageAsync(Guid id, string? content) => SendEmpty(HttpMethod.Post, $"/conversations/{id}/messages", new { content, messageType="text", attachments=(object?)null });
-    public Task<MessagesResponse> GetMessagesAsync(Guid id) => Send<MessagesResponse>(HttpMethod.Get, $"/conversations/{id}/messages?page=1&pageSize=50");
+    public Task<MessagesResponse> GetMessagesAsync(Guid id, int page = 1) => Send<MessagesResponse>(HttpMethod.Get, $"/conversations/{id}/messages?page={page}&pageSize=50");
     public Task AcceptAsync(Guid requestId, Guid offerId) => SendEmpty(HttpMethod.Post, $"/help-requests/{requestId}/proposals/{offerId}/accept");
     public Task CompleteAsync(Guid id) => SendEmpty(HttpMethod.Post, $"/help-requests/{id}/complete");
     public Task<NotificationsResponse> GetNotificationsAsync(bool unreadOnly = false) => Send<NotificationsResponse>(HttpMethod.Get, $"/notifications/mine?unreadOnly={unreadOnly.ToString().ToLowerInvariant()}&page=1&pageSize=20");
@@ -52,17 +72,25 @@ public sealed class ApiClient
     private async Task<T> Send<T>(HttpMethod method, string path, object? body = null) { using var r = await AuthSend(method, path, body); return await Read<T>(r); }
     private async Task SendEmpty(HttpMethod method, string path, object? body = null) { using var r = await AuthSend(method, path, body); if (!r.IsSuccessStatusCode) await Fail(r); }
     private async Task<HttpResponseMessage> AuthSend(HttpMethod method, string path, object? body) { var r = await Once(method, path, body, await SecureStorage.Default.GetAsync(AccessKey)); if (r.StatusCode != HttpStatusCode.Unauthorized) return r; r.Dispose(); if (!await Refresh()) throw new ApiException("Session expirée. Reconnectez-vous."); return await Once(method, path, body, await SecureStorage.Default.GetAsync(AccessKey)); }
-    private async Task<HttpResponseMessage> Once(HttpMethod method, string path, object? body, string? token) { var q = new HttpRequestMessage(method, path); if (!string.IsNullOrWhiteSpace(token)) q.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token); if (body is not null) q.Content = JsonContent.Create(body); return await _http.SendAsync(q); }
-    private async Task<bool> Refresh() { await _refreshLock.WaitAsync(); try { var token = await SecureStorage.Default.GetAsync(RefreshKey); if (string.IsNullOrWhiteSpace(token)) return false; using var r = await _http.PostAsJsonAsync("/auth/refresh", new { refreshToken=token }); if (!r.IsSuccessStatusCode) { SecureStorage.Default.Remove(AccessKey); SecureStorage.Default.Remove(RefreshKey); return false; } await Save(await Read<AuthResponse>(r)); return true; } finally { _refreshLock.Release(); } }
+    private async Task<HttpResponseMessage> Once(HttpMethod method, string path, object? body, string? token) { using var q = new HttpRequestMessage(method, path); if (!string.IsNullOrWhiteSpace(token)) q.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token); if (body is not null) q.Content = body is Func<HttpContent> factory ? factory() : JsonContent.Create(body); return await _http.SendAsync(q); }
+    private async Task<bool> Refresh() { await _refreshLock.WaitAsync(); try { var token = await SecureStorage.Default.GetAsync(RefreshKey); if (string.IsNullOrWhiteSpace(token)) return false; using var r = await _http.PostAsJsonAsync("/auth/refresh", new { refreshToken=token }); if (!r.IsSuccessStatusCode) { if (r.StatusCode == HttpStatusCode.Unauthorized) ClearSession(); return false; } await Save(await Read<AuthResponse>(r)); return true; } finally { _refreshLock.Release(); } }
     private static async Task Save(AuthResponse x) { await SecureStorage.Default.SetAsync(AccessKey, x.AccessToken); await SecureStorage.Default.SetAsync(RefreshKey, x.RefreshToken); }
     private async Task<T> Read<T>(HttpResponseMessage r) { if (!r.IsSuccessStatusCode) await Fail(r); return await r.Content.ReadFromJsonAsync<T>(_json) ?? throw new ApiException("Réponse vide."); }
-    private static async Task Fail(HttpResponseMessage r) { var s = await r.Content.ReadAsStringAsync(); throw new ApiException($"API {(int)r.StatusCode}: {(s.Length > 240 ? s[..240] : s)}"); }
+    private static Task Fail(HttpResponseMessage response) => throw new ApiException(response.StatusCode switch
+    {
+        HttpStatusCode.BadRequest => "Vérifiez les champs saisis.",
+        HttpStatusCode.Unauthorized => "Connexion requise dans Entraide.",
+        HttpStatusCode.Forbidden => "Accès refusé.",
+        HttpStatusCode.NotFound => "Élément introuvable.",
+        HttpStatusCode.Conflict => "Cette opération est en conflit avec les données existantes.",
+        _ => $"Opération impossible (HTTP {(int)response.StatusCode})."
+    });
 }
 
 public sealed class ApiException(string message) : Exception(message);
 public sealed record AuthResponse(Guid UserId, string Email, IReadOnlyCollection<string> Roles, string AccessToken, DateTimeOffset AccessTokenExpiresAt, string RefreshToken, DateTimeOffset RefreshTokenExpiresAt);
-public sealed record PetDto(Guid Id, string Name, string Species);
-public sealed record PetResponse(PetDto Pet, IReadOnlyCollection<object> Photos);
+
+public sealed record PetResponse(PetDto Pet, List<PhotoDto> Photos);
 public sealed record HelpRequestDto(Guid Id, Guid RequesterUserId, Guid? PetId, string Title, string HelpType, string Status);
 public sealed record HelpOfferDto(Guid Id, Guid HelpRequestId, Guid HelperUserId, string? Message, string Status);
 public sealed record HelpDetails(HelpRequestDto HelpRequest, IReadOnlyCollection<HelpOfferDto> Offers);

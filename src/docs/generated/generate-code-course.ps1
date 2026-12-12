@@ -304,6 +304,9 @@ foreach ($file in $files) {
 
     for ($i = 0; $i -lt $lines.Count; $i++) {
         $number = $i + 1
+        if ($lines[$i] -match '(?i)password|passwd|signingkey|secretkey|apikey|webhooksecret|private key|connectionstring') {
+            $lines[$i] = '[Configuration sensible expurgée]'
+        }
         $code = Escape-InlineCode $lines[$i]
         $explanation = Explain-Line $file.FullName $lines[$i]
         $markdown.Add("- Ligne $number : " + $tick + $code + $tick + " - " + $explanation)

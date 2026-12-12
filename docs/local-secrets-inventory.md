@@ -2,16 +2,16 @@
 
 Ce document inventorie des **noms de configuration**, jamais leurs valeurs. Toute valeur serveur reste hors de Git, de MAUI, des journaux et des artefacts mobiles.
 
-| Nom exact | Source locale | Services | Obligatoire hors développement |
-|---|---|---|---|
-| `ConnectionStrings__Default` | variable d'environnement du processus | chaque service avec PostgreSQL | oui |
-| `RabbitMq__Password` | variable d'environnement du processus | services producteurs/consommateurs | oui |
-| `Jwt__SigningKey` | variable d'environnement du processus | IdentityService, ApiGatewayService | oui, minimum 32 caractères |
-| `OpenAi__ApiKey` | magasin local ou variable d'environnement | ChatbotService uniquement | si fournisseur activé |
-| `Stripe__SecretKey` | magasin local ou variable d'environnement | PaymentService uniquement | si paiements activés |
-| `Stripe__WebhookSecret` | magasin local ou variable d'environnement | PaymentService uniquement | si webhooks activés |
-| `APPANIMAUX_POSTGRES_PASSWORD` | `.env.local.txt` ignoré ou session PowerShell | Docker Compose local | oui |
-| `APPANIMAUX_RABBITMQ_PASSWORD` | `.env.local.txt` ignoré ou session PowerShell | Docker Compose local | oui |
+| Nom exact | Source locale | Services | Obligatoire hors développement | Rotation |
+|---|---|---|---| --- |
+| `ConnectionStrings__Default` | variable d'environnement du processus | chaque service avec PostgreSQL | oui | À renouveler si utilisé avant expurgation |
+| `RabbitMq__Password` | variable d'environnement du processus | services producteurs/consommateurs | oui | À renouveler si utilisé avant expurgation |
+| `Jwt__SigningKey` | variable d'environnement du processus | IdentityService, ApiGatewayService | oui, minimum 32 caractères | Non vérifiée |
+| `OpenAi__ApiKey` | magasin local ou variable d'environnement | ChatbotService uniquement | si fournisseur activé | Non vérifiée |
+| `Stripe__SecretKey` | magasin local ou variable d'environnement | PaymentService uniquement | si paiements activés | Non vérifiée |
+| `Stripe__WebhookSecret` | magasin local ou variable d'environnement | PaymentService uniquement | si webhooks activés | Non vérifiée |
+| `APPANIMAUX_POSTGRES_PASSWORD` | `.env.local.txt` ignoré ou session PowerShell | Docker Compose local | oui | À renouveler si utilisé avant expurgation |
+| `APPANIMAUX_RABBITMQ_PASSWORD` | `.env.local.txt` ignoré ou session PowerShell | Docker Compose local | oui | À renouveler si utilisé avant expurgation |
 
 ## Démarrage local
 

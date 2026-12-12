@@ -2,6 +2,7 @@ namespace PrivateMessagingService.Domain.Entities;
 
 public sealed class Conversation
 {
+    public bool HasUnread { get; init; }
     public Guid Id { get; init; }
     public string Type { get; init; } = "dm";
     public string? Title { get; init; }

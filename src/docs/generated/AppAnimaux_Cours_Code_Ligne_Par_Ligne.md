@@ -121,7 +121,7 @@ Accept: application/json
     }
   },
   "ConnectionStrings": {
-    "Default": "Host=localhost;Port=55432;Database=admin_db;Username=appanimaux_app;Password=appanimaux_app"
+    "Default": "Host=localhost;Port=55432;Database=admin_db;Username=[expurgé];Password=[expurgé]"
   }
 }
 ```
@@ -136,7 +136,7 @@ Accept: application/json
 - Ligne 6 : `    }` - Accolade JSON : elle ouvre ou ferme un objet de configuration.
 - Ligne 7 : `  },` - Element JSON de configuration.
 - Ligne 8 : `  "ConnectionStrings": {` - Section contenant les adresses de connexion aux bases ou services.
-- Ligne 9 : `    "Default": "Host=localhost;Port=55432;Database=admin_db;Username=appanimaux_app;Password=appanimaux_app"` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 9 : `    "Default": "Host=localhost;Port=55432;Database=admin_db;Username=[expurgé];Password=[expurgé]"` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 10 : `  }` - Accolade JSON : elle ouvre ou ferme un objet de configuration.
 - Ligne 11 : `}` - Accolade JSON : elle ouvre ou ferme un objet de configuration.
 
@@ -157,7 +157,7 @@ Accept: application/json
     }
   },
   "ConnectionStrings": {
-    "Default": "Host=localhost;Port=55432;Database=admin_db;Username=appanimaux_app;Password=appanimaux_app"
+    "Default": "Host=localhost;Port=55432;Database=admin_db;Username=[expurgé];Password=[expurgé]"
   },
   "AllowedHosts": "*"
 }
@@ -173,7 +173,7 @@ Accept: application/json
 - Ligne 6 : `    }` - Accolade JSON : elle ouvre ou ferme un objet de configuration.
 - Ligne 7 : `  },` - Element JSON de configuration.
 - Ligne 8 : `  "ConnectionStrings": {` - Section contenant les adresses de connexion aux bases ou services.
-- Ligne 9 : `    "Default": "Host=localhost;Port=55432;Database=admin_db;Username=appanimaux_app;Password=appanimaux_app"` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 9 : `    "Default": "Host=localhost;Port=55432;Database=admin_db;Username=[expurgé];Password=[expurgé]"` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 10 : `  },` - Element JSON de configuration.
 - Ligne 11 : `  "AllowedHosts": "*"` - Reglage ASP.NET Core qui indique les noms d'hote autorises.
 - Ligne 12 : `}` - Accolade JSON : elle ouvre ou ferme un objet de configuration.
@@ -4830,8 +4830,8 @@ Accept: application/json
   "RabbitMq": {
     "HostName": "localhost",
     "Port": 5672,
-    "UserName": "guest",
-    "Password": "guest",
+    "UserName": "[expurgé]",
+    "Password": "[expurgé]",
     "ExchangeName": "appanimaux.events",
     "QueueName": "alert.events",
     "Bindings": [
@@ -4858,8 +4858,8 @@ Accept: application/json
 - Ligne 11 : `  "RabbitMq": {` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 12 : `    "HostName": "localhost",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 13 : `    "Port": 5672,` - Propriete JSON : une cle associee a une valeur de configuration.
-- Ligne 14 : `    "UserName": "guest",` - Propriete JSON : une cle associee a une valeur de configuration.
-- Ligne 15 : `    "Password": "guest",` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 14 : `    "UserName": "[expurgé]",` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 15 : `    "Password": "[expurgé]",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 16 : `    "ExchangeName": "appanimaux.events",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 17 : `    "QueueName": "alert.events",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 18 : `    "Bindings": [` - Propriete JSON : une cle associee a une valeur de configuration.
@@ -4892,8 +4892,8 @@ Accept: application/json
   "RabbitMq": {
     "HostName": "localhost",
     "Port": 5672,
-    "UserName": "guest",
-    "Password": "guest",
+    "UserName": "[expurgé]",
+    "Password": "[expurgé]",
     "ExchangeName": "appanimaux.events",
     "QueueName": "alert.events",
     "Bindings": [
@@ -4921,8 +4921,8 @@ Accept: application/json
 - Ligne 11 : `  "RabbitMq": {` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 12 : `    "HostName": "localhost",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 13 : `    "Port": 5672,` - Propriete JSON : une cle associee a une valeur de configuration.
-- Ligne 14 : `    "UserName": "guest",` - Propriete JSON : une cle associee a une valeur de configuration.
-- Ligne 15 : `    "Password": "guest",` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 14 : `    "UserName": "[expurgé]",` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 15 : `    "Password": "[expurgé]",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 16 : `    "ExchangeName": "appanimaux.events",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 17 : `    "QueueName": "alert.events",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 18 : `    "Bindings": [` - Propriete JSON : une cle associee a une valeur de configuration.
@@ -17032,8 +17032,8 @@ public sealed class ForumTopic
   "RabbitMq": {
     "HostName": "localhost",
     "Port": 5672,
-    "UserName": "guest",
-    "Password": "guest",
+    "UserName": "[expurgé]",
+    "Password": "[expurgé]",
     "ExchangeName": "appanimaux.events"
   },
   "AllowedHosts": "*"
@@ -17055,8 +17055,8 @@ public sealed class ForumTopic
 - Ligne 11 : `  "RabbitMq": {` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 12 : `    "HostName": "localhost",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 13 : `    "Port": 5672,` - Propriete JSON : une cle associee a une valeur de configuration.
-- Ligne 14 : `    "UserName": "guest",` - Propriete JSON : une cle associee a une valeur de configuration.
-- Ligne 15 : `    "Password": "guest",` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 14 : `    "UserName": "[expurgé]",` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 15 : `    "Password": "[expurgé]",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 16 : `    "ExchangeName": "appanimaux.events"` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 17 : `  },` - Element JSON de configuration.
 - Ligne 18 : `  "AllowedHosts": "*"` - Reglage ASP.NET Core qui indique les noms d'hote autorises.
@@ -28253,8 +28253,8 @@ app.Run();
   "RabbitMq": {
     "HostName": "localhost",
     "Port": 5672,
-    "UserName": "guest",
-    "Password": "guest",
+    "UserName": "[expurgé]",
+    "Password": "[expurgé]",
     "VirtualHost": "/",
     "ExchangeName": "appanimaux.events"
   },
@@ -28302,8 +28302,8 @@ app.Run();
 - Ligne 36 : `  "RabbitMq": {` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 37 : `    "HostName": "localhost",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 38 : `    "Port": 5672,` - Propriete JSON : une cle associee a une valeur de configuration.
-- Ligne 39 : `    "UserName": "guest",` - Propriete JSON : une cle associee a une valeur de configuration.
-- Ligne 40 : `    "Password": "guest",` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 39 : `    "UserName": "[expurgé]",` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 40 : `    "Password": "[expurgé]",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 41 : `    "VirtualHost": "/",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 42 : `    "ExchangeName": "appanimaux.events"` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 43 : `  },` - Element JSON de configuration.
@@ -39467,7 +39467,7 @@ public sealed class ProfessionalServiceItem
     }
   },
   "ConnectionStrings": {
-    "Default": "Host=localhost;Port=55432;Database=reporting_db;Username=appanimaux_app;Password=appanimaux_app"
+    "Default": "Host=localhost;Port=55432;Database=reporting_db;Username=[expurgé];Password=[expurgé]"
   }
 }
 ```
@@ -39482,7 +39482,7 @@ public sealed class ProfessionalServiceItem
 - Ligne 6 : `    }` - Accolade JSON : elle ouvre ou ferme un objet de configuration.
 - Ligne 7 : `  },` - Element JSON de configuration.
 - Ligne 8 : `  "ConnectionStrings": {` - Section contenant les adresses de connexion aux bases ou services.
-- Ligne 9 : `    "Default": "Host=localhost;Port=55432;Database=reporting_db;Username=appanimaux_app;Password=appanimaux_app"` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 9 : `    "Default": "Host=localhost;Port=55432;Database=reporting_db;Username=[expurgé];Password=[expurgé]"` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 10 : `  }` - Accolade JSON : elle ouvre ou ferme un objet de configuration.
 - Ligne 11 : `}` - Accolade JSON : elle ouvre ou ferme un objet de configuration.
 
@@ -39503,7 +39503,7 @@ public sealed class ProfessionalServiceItem
     }
   },
   "ConnectionStrings": {
-    "Default": "Host=localhost;Port=55432;Database=reporting_db;Username=appanimaux_app;Password=appanimaux_app"
+    "Default": "Host=localhost;Port=55432;Database=reporting_db;Username=[expurgé];Password=[expurgé]"
   },
   "AllowedHosts": "*"
 }
@@ -39519,7 +39519,7 @@ public sealed class ProfessionalServiceItem
 - Ligne 6 : `    }` - Accolade JSON : elle ouvre ou ferme un objet de configuration.
 - Ligne 7 : `  },` - Element JSON de configuration.
 - Ligne 8 : `  "ConnectionStrings": {` - Section contenant les adresses de connexion aux bases ou services.
-- Ligne 9 : `    "Default": "Host=localhost;Port=55432;Database=reporting_db;Username=appanimaux_app;Password=appanimaux_app"` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 9 : `    "Default": "Host=localhost;Port=55432;Database=reporting_db;Username=[expurgé];Password=[expurgé]"` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 10 : `  },` - Element JSON de configuration.
 - Ligne 11 : `  "AllowedHosts": "*"` - Reglage ASP.NET Core qui indique les noms d'hote autorises.
 - Ligne 12 : `}` - Accolade JSON : elle ouvre ou ferme un objet de configuration.
@@ -46148,8 +46148,8 @@ public sealed class RabbitMqOptions
     // Connexion
     public string HostName { get; init; } = "localhost";
     public int Port { get; init; } = 5672;
-    public string UserName { get; init; } = "guest";
-    public string Password { get; init; } = "guest";
+    public string UserName { get; init; } = "[expurgé]";
+    public string Password { get; init; } = "[expurgé]";
     public string VirtualHost { get; init; } = "/";
 
     // (optionnel) SSL - pas utilisé dans le mini code, mais OK à garder
@@ -46174,8 +46174,8 @@ public sealed class RabbitMqOptions
 - Ligne 5 : `    // Connexion` - Commentaire : texte destine aux humains, ignore par l'ordinateur.
 - Ligne 6 : `    public string HostName { get; init; } = "localhost";` - Instruction de code : elle participe a la logique du fichier.
 - Ligne 7 : `    public int Port { get; init; } = 5672;` - Instruction de code : elle participe a la logique du fichier.
-- Ligne 8 : `    public string UserName { get; init; } = "guest";` - Instruction de code : elle participe a la logique du fichier.
-- Ligne 9 : `    public string Password { get; init; } = "guest";` - Instruction de code : elle participe a la logique du fichier.
+- Ligne 8 : `    public string UserName { get; init; } = "[expurgé]";` - Instruction de code : elle participe a la logique du fichier.
+- Ligne 9 : `    public string Password { get; init; } = "[expurgé]";` - Instruction de code : elle participe a la logique du fichier.
 - Ligne 10 : `    public string VirtualHost { get; init; } = "/";` - Instruction de code : elle participe a la logique du fichier.
 - Ligne 11 : `[ligne vide]` - Ligne vide : elle sert a aerer le fichier et a separer les blocs.
 - Ligne 12 : `    // (optionnel) SSL - pas utilisé dans le mini code, mais OK à garder` - Commentaire : texte destine aux humains, ignore par l'ordinateur.
@@ -47384,8 +47384,8 @@ public sealed record SemanticSearchResult
   "RabbitMq": {
     "HostName": "localhost",
     "Port": 5672,
-    "UserName": "guest",
-    "Password": "guest",
+    "UserName": "[expurgé]",
+    "Password": "[expurgé]",
     "VirtualHost": "/",
     "ExchangeName": "appanimaux.events",
     "QueueName": "subscription.events",
@@ -47411,8 +47411,8 @@ public sealed record SemanticSearchResult
 - Ligne 11 : `  "RabbitMq": {` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 12 : `    "HostName": "localhost",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 13 : `    "Port": 5672,` - Propriete JSON : une cle associee a une valeur de configuration.
-- Ligne 14 : `    "UserName": "guest",` - Propriete JSON : une cle associee a une valeur de configuration.
-- Ligne 15 : `    "Password": "guest",` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 14 : `    "UserName": "[expurgé]",` - Propriete JSON : une cle associee a une valeur de configuration.
+- Ligne 15 : `    "Password": "[expurgé]",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 16 : `    "VirtualHost": "/",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 17 : `    "ExchangeName": "appanimaux.events",` - Propriete JSON : une cle associee a une valeur de configuration.
 - Ligne 18 : `    "QueueName": "subscription.events",` - Propriete JSON : une cle associee a une valeur de configuration.

@@ -27,17 +27,28 @@ public sealed class ForumPage : FeaturePage
         _categories.ItemsSource = _categoryItems.Select(x => x.Name).ToList();
         var topics = await Api.GetForumTopicsAsync();
         _items.Clear();
-        foreach (var topic in topics) _items.Add(new Label { Text = $"{topic.Title}\n{topic.RepliesCount} réponse(s) — {topic.Id}" });
+        foreach (var topic in topics)
+        {
+            _items.Add(new Label { Text = topic.Content });
+            _items.Add(Action($"{topic.Title} · {topic.RepliesCount} réponse(s)", async token =>
+            {
+                _topicId.Text = topic.Id.ToString();
+                await OpenTopic(token);
+            }));
+        }
         State.Text = topics.Count == 0 ? "Aucun sujet ouvert." : $"{topics.Count} sujet(s).";
     }
 
     private async Task CreateTopic(CancellationToken token)
     {
         if (_categories.SelectedIndex < 0 || _categories.SelectedIndex >= _categoryItems.Count) throw new ApiException("Choisissez une catégorie.");
+        if (_categoryItems[_categories.SelectedIndex].IsLocked) throw new ApiException("Catégorie verrouillée.");
+        if (string.IsNullOrWhiteSpace(_title.Text) || string.IsNullOrWhiteSpace(_content.Text))
+            throw new ApiException("Titre et message obligatoires.");
         var topic = await Api.CreateForumTopicAsync(_categoryItems[_categories.SelectedIndex].Id, _title.Text, _content.Text);
         _topicId.Text = topic.Id.ToString();
-        State.Text = "Sujet créé.";
-        await Load(token);
+        _title.Text = _content.Text = string.Empty;
+        await OpenTopic(token);
     }
 
     private Guid TopicId() => Guid.TryParse(_topicId.Text, out var id) ? id : throw new ApiException("ID de sujet invalide.");
@@ -71,8 +82,8 @@ public sealed class AssistantPage : FeaturePage
     {
         if (string.IsNullOrWhiteSpace(_question.Text)) throw new ApiException("Écrivez une question.");
         var text = _question.Text;
-        _conversation.Add(new Label { Text = $"Vous : {text}", FontAttributes = FontAttributes.Bold });
         var answer = await Api.AskChatbotAsync(_conversationId, text);
+        _conversation.Add(new Label { Text = $"Vous : {text}", FontAttributes = FontAttributes.Bold });
         _conversationId = answer.ConversationId;
         _conversation.Add(new Label { Text = $"Assistant : {answer.Answer}" });
         foreach (var source in answer.Sources) _conversation.Add(new Label { Text = $"Source : {source.Title}", FontSize = 12, TextColor = Colors.DimGray });
